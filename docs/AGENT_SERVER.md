@@ -169,10 +169,13 @@ Response includes `reason` field when `clicked` is `false`.
     "interacting": false,
     "position": {"x": 3222, "y": 3218, "plane": 0}
   },
+  "hintArrow": {"type": "TILE", "position": {"x": 3225, "y": 3218, "plane": 0}},
   "scriptsPaused": false,
   "instance": {"pid": 48211, "microbotVersion": "2.6.41", "uptimeMs": 812345}
 }
 ```
+
+`hintArrow` is what the game's flashing yellow arrow points at. It is left out when there is no arrow. `type` is `TILE` or `NPC`; an NPC also has a `name`.
 
 `instance` identifies which client answered, which matters when more than one is running.
 

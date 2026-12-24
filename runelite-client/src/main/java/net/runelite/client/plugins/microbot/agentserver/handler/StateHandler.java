@@ -5,7 +5,10 @@ import com.sun.net.httpserver.HttpExchange;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.HintArrowType;
+import net.runelite.api.NPC;
 import net.runelite.api.Player;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.RuneLiteProperties;
 import net.runelite.client.plugins.microbot.Microbot;
 
@@ -73,6 +76,8 @@ public class StateHandler extends AgentHandler {
 					}
 
 					state.put("player", playerInfo);
+					Map<String, Object> arrow = hintArrow(client);
+					if (arrow != null) state.put("hintArrow", arrow);
 					return null;
 				});
 			} catch (Exception e) {
@@ -85,6 +90,30 @@ public class StateHandler extends AgentHandler {
 		state.put("manuallyPaused", net.runelite.client.plugins.microbot.ScriptPauseController.isPaused());
 		state.put("instance", instance());
 		return state;
+	}
+
+	/** What the game's flashing yellow arrow points at, or null. Call on the client thread. */
+	static Map<String, Object> hintArrow(Client client) {
+		if (!client.hasHintArrow()) return null;
+		Map<String, Object> arrow = new LinkedHashMap<>();
+		WorldPoint point = null;
+		if (client.getHintArrowType() == HintArrowType.NPC) {
+			NPC npc = client.getHintArrowNpc();
+			if (npc == null) return null;
+			arrow.put("type", "NPC");
+			arrow.put("name", npc.getName());
+			point = npc.getWorldLocation();
+		} else if (client.getHintArrowType() == HintArrowType.COORDINATE) {
+			arrow.put("type", "TILE");
+			point = client.getHintArrowPoint();
+		}
+		if (point == null) return null;
+		Map<String, Integer> position = new LinkedHashMap<>();
+		position.put("x", point.getX());
+		position.put("y", point.getY());
+		position.put("plane", point.getPlane());
+		arrow.put("position", position);
+		return arrow;
 	}
 
 	static Map<String, Object> instance() {
