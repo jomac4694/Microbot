@@ -230,7 +230,7 @@ fail_http() {
 http_call() {
     local max="$1" out rc=0
     shift
-    out=$(curl -sS --max-time "$max" "${SOCKET_ARGS[@]}" "${AUTH_HEADER_ARGS[@]}" -w '\n%{http_code}' "$@" 2>/dev/null) || rc=$?
+    out=$(curl -sS --max-time "$max" ${SOCKET_ARGS[@]+"${SOCKET_ARGS[@]}"} ${AUTH_HEADER_ARGS[@]+"${AUTH_HEADER_ARGS[@]}"} -w '\n%{http_code}' "$@" 2>/dev/null) || rc=$?
     if [[ $rc -eq 7 && -n "$SOCKET_AUTO" ]]; then
         SOCKET_ARGS=() SOCKET_AUTO=""
         http_call "$max" "$@"
