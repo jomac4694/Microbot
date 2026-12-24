@@ -166,7 +166,7 @@ public class ObserveHandler extends AgentHandler {
 				.collect(Collectors.toList());
 	}
 
-	private static int distanceFrom(WorldPoint player, WorldPoint target) {
+	static int distanceFrom(WorldPoint player, WorldPoint target) {
 		return player == null || target == null ? Integer.MAX_VALUE : player.distanceTo(target);
 	}
 }

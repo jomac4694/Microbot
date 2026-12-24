@@ -68,10 +68,18 @@ public class ObjectHandler extends AgentHandler {
 		query = query.within(maxDistance);
 
 		List<Rs2TileObjectModel> objects = query.toListOnClientThread();
+		if (Boolean.parseBoolean(params.get("named"))) {
+			List<Rs2TileObjectModel> all = objects;
+			WorldPoint player = Microbot.getRs2PlayerStateCache().getLocalPlayerPosition();
+			objects = Microbot.getClientThread().invoke(() -> ObserveHandler.nearestFirst(
+					all.stream().filter(o -> isNamed(o.getName())).collect(Collectors.toList()),
+					o -> ObserveHandler.distanceFrom(player, o.getWorldLocation())));
+		}
 
+		// One client-thread hop per object: every getter would otherwise wait for its own frame.
 		List<Map<String, Object>> serialized = objects.stream()
 				.limit(limit)
-				.map(ObjectHandler::serializeObject)
+				.map(o -> Microbot.getClientThread().invoke(() -> serializeObject(o)))
 				.collect(Collectors.toList());
 
 		Map<String, Object> response = new LinkedHashMap<>();
@@ -134,6 +142,11 @@ public class ObjectHandler extends AgentHandler {
 			response.put("action", action);
 		}
 		sendJson(exchange, 200, response);
+	}
+
+	/** Scenery without a menu name is reported by the game as the text "null". */
+	static boolean isNamed(String name) {
+		return name != null && !name.isBlank() && !"null".equalsIgnoreCase(name);
 	}
 
 	static Map<String, Object> serializeObject(Rs2TileObjectModel obj) {

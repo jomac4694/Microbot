@@ -89,7 +89,7 @@ NPCs:
   npcs interact --index <index> <action>  Interact with one specific NPC instance (index from `npcs`)
 
 Objects:
-  objects [--name "Oak tree"] [--name-contains Oak] [--id 1278] [--distance 20] [--limit N]
+  objects [--name "Oak tree"] [--name-contains Oak] [--id 1278] [--distance 20] [--limit N] [--named]
   objects interact <name> <action>       Interact with nearest object
   objects interact --id <id> <action>    Interact with nearest object with that id
 
@@ -270,7 +270,7 @@ build_query() {
 }
 
 parse_named_args() {
-    NAME_OUT="" DISTANCE_OUT="" LIMIT_OUT="" ID_OUT="" NAME_CONTAINS_OUT=""
+    NAME_OUT="" DISTANCE_OUT="" LIMIT_OUT="" ID_OUT="" NAME_CONTAINS_OUT="" NAMED_OUT=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --name) NAME_OUT="$2"; shift 2 ;;
@@ -278,6 +278,7 @@ parse_named_args() {
             --id) ID_OUT="$2"; shift 2 ;;
             --distance) DISTANCE_OUT="$2"; shift 2 ;;
             --limit) LIMIT_OUT="$2"; shift 2 ;;
+            --named) NAMED_OUT="true"; shift ;;
             *) echo "{\"error\":\"Unknown flag: $1\"}" >&2; shift ;;
         esac
     done
@@ -521,7 +522,7 @@ case "$1" in
         [[ $# -lt 2 ]] || [[ "$2" == --* ]] && {
             shift
             parse_named_args "$@"
-            q=$(build_query "name" "${NAME_OUT}" "nameContains" "${NAME_CONTAINS_OUT}" "id" "${ID_OUT}" "maxDistance" "${DISTANCE_OUT}" "limit" "${LIMIT_OUT}")
+            q=$(build_query "name" "${NAME_OUT}" "nameContains" "${NAME_CONTAINS_OUT}" "id" "${ID_OUT}" "maxDistance" "${DISTANCE_OUT}" "limit" "${LIMIT_OUT}" "named" "${NAMED_OUT}")
             do_get "${BASE}/objects${q}"
             exit 0
         }

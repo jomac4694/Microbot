@@ -361,6 +361,7 @@ Body: `{"name": "Banker", "action": "Bank"}` or `{"id": 3010, "action": "Attack"
 | `name` | - | Filter by object name |
 | `maxDistance` | `20` | Max tile distance |
 | `limit` | config max | Max results |
+| `named` | `false` | Leave out unnamed scenery and sort nearest first |
 
 ```bash
 ./microbot-cli objects --name "Oak tree" --distance 10
