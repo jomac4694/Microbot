@@ -1,5 +1,6 @@
 package net.runelite.client.plugins.microbot.questhelper;
 
+import net.runelite.client.plugins.microbot.questhelper.logic.IcthlarinsLittleHelper;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -31,7 +32,8 @@ public class QuestPrayerScript extends Script {
     private static final Map<Quest, Integer> DUNGEONS = Map.of(
             Quest.THE_KNIGHTS_SWORD, 6400,
             Quest.VAMPYRE_SLAYER, 6400,
-            Quest.WATERFALL_QUEST, 9700);
+            Quest.WATERFALL_QUEST, 9700,
+            Quest.ICTHLARINS_LITTLE_HELPER, 9100);
     /** Steps in those dungeons behind a door that nothing gets through. */
     private static final Pattern CALM = Pattern.compile("pillars|chalice", Pattern.CASE_INSENSITIVE);
 
@@ -89,6 +91,9 @@ public class QuestPrayerScript extends Script {
      * Of those around Delrith, the dark wizards hurt most.
      */
     static Rs2PrayerEnum prayerFor(int questId, WorldPoint at) {
+        if (questId == Quest.ICTHLARINS_LITTLE_HELPER.getId()) {
+            return IcthlarinsLittleHelper.prayer();
+        }
         return questId == Quest.DEMON_SLAYER.getId()
                 || questId == Quest.PRIEST_IN_PERIL.getId() && at != null && at.getY() < 6400
                 ? Rs2PrayerEnum.PROTECT_MAGIC : Rs2PrayerEnum.PROTECT_MELEE;

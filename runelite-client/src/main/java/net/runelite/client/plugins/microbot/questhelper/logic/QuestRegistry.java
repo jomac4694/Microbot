@@ -22,6 +22,10 @@ public class QuestRegistry {
         QUEST_MAP.put(Quest.PRIEST_IN_PERIL.getId(), new PriestInPeril());
         QUEST_MAP.put(Quest.DEMON_SLAYER.getId(), new DemonSlayer());
         QUEST_MAP.put(Quest.NATURE_SPIRIT.getId(), new NatureSpirit());
+        QUEST_MAP.put(Quest.ICTHLARINS_LITTLE_HELPER.getId(), new IcthlarinsLittleHelper());
+        QUEST_MAP.put(Quest.TRIBAL_TOTEM.getId(), new TribalTotem());
+        QUEST_MAP.put(Quest.A_TAIL_OF_TWO_CATS.getId(), new TailOfTwoCats());
+        QUEST_MAP.put(Quest.DEATH_PLATEAU.getId(), new DeathPlateau());
 
     }
 
