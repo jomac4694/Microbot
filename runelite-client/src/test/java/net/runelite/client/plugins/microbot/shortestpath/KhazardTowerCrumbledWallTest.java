@@ -46,12 +46,12 @@ public class KhazardTowerCrumbledWallTest {
 	}
 
 	@Test
-	public void lockedDoorEdgeIsPermanentlyBlockedBothWays() {
+	public void lockedDoorOnlyLetsPeopleOut() {
 		PathfinderConfig config = createConfig();
 
 		assertTrue(config.isBlockedTransportStep(
 				WorldPointUtil.packWorldPoint(DOOR_OUTSIDE), WorldPointUtil.packWorldPoint(DOOR_INSIDE)));
-		assertTrue(config.isBlockedTransportStep(
+		assertFalse(config.isBlockedTransportStep(
 				WorldPointUtil.packWorldPoint(DOOR_INSIDE), WorldPointUtil.packWorldPoint(DOOR_OUTSIDE)));
 	}
 
@@ -70,11 +70,9 @@ public class KhazardTowerCrumbledWallTest {
 	}
 
 	@Test
-	public void crumbledWallExitHasNoRequirement() {
-		Transport exit = findCrumbledWall(WALL_INSIDE, WALL_OUTSIDE);
-
-		assertEquals("Climb-over", exit.getAction());
-		assertTrue(exit.getVarplayers().isEmpty());
+	public void crumbledWallIsNoWayOut() {
+		assertTrue(transports.getOrDefault(WALL_INSIDE, java.util.Collections.emptySet()).stream()
+				.noneMatch(t -> WALL_OUTSIDE.equals(t.getDestination())));
 	}
 
 	@Test
