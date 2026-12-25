@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldArea;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
@@ -36,6 +37,8 @@ public class WaterfallQuest extends BaseQuest {
             "glarial|^coins$|potion|necklace|amulet|ring of|bracelet|trout|salmon|tuna|lobster|swordfish|monkfish|shark"
                     + "|^bread$|^cooked (chicken|meat)$|^shrimps$", Pattern.CASE_INSENSITIVE);
 
+    private static final WorldArea PILLAR_ROOM = new WorldArea(2561, 9902, 10, 16, 0);
+
     /** Pillar and rune together, like "2562,9910:556". */
     private final Set<String> placed = new HashSet<>();
     private final Set<String> refused = new HashSet<>();
@@ -56,6 +59,11 @@ public class WaterfallQuest extends BaseQuest {
             return useRunesAndAmulet();
         }
         return true;
+    }
+
+    /** The room with the chalice, 38 tiles further east, looks the same and is loaded at the same time. */
+    static boolean isInPillarRoom(WorldPoint point) {
+        return point != null && PILLAR_ROOM.contains(point);
     }
 
     static boolean isAllowedInTomb(String name) {
@@ -100,7 +108,8 @@ public class WaterfallQuest extends BaseQuest {
             return false;
         }
         List<Rs2TileObjectModel> pillars = Microbot.getRs2TileObjectCache().query()
-                .withId(ObjectID.STONEPILLAR_SMALL_WATERFALL_QUEST).toList();
+                .withId(ObjectID.STONEPILLAR_SMALL_WATERFALL_QUEST)
+                .where(p -> isInPillarRoom(p.getWorldLocation())).toList();
         if (pillars.size() != PILLARS) {
             Microbot.log("Quest helper: expected " + PILLARS + " pillars here but see " + pillars.size(), Level.WARN);
             return true;
@@ -154,7 +163,8 @@ public class WaterfallQuest extends BaseQuest {
         WorldPoint before = Rs2Player.getWorldLocation();
         Rs2Inventory.use(amulet);
         if (sleepUntil(Rs2Inventory::isItemSelected, 1_000)) {
-            Microbot.getRs2TileObjectCache().query().withId(ObjectID.STATUE_QUEEN_WATERFALL_QUEST).interact();
+            Microbot.getRs2TileObjectCache().query().withId(ObjectID.STATUE_QUEEN_WATERFALL_QUEST)
+                    .where(s -> isInPillarRoom(s.getWorldLocation())).interact();
             sleepUntil(() -> Rs2Dialogue.hasContinue() || Rs2Player.getWorldLocation().distanceTo(before) > 20, 8_000);
         }
         return false;
