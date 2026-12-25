@@ -84,9 +84,13 @@ public class QuestPrayerScript extends Script {
         praying = null;
     }
 
-    /** The monks in Priest in Peril's temple hit up to 10 with magic and 3 without. Its guardian, below, only bites. */
+    /**
+     * The monks in Priest in Peril's temple hit up to 10 with magic and 3 without. Its guardian, below, only bites.
+     * Of those around Delrith, the dark wizards hurt most.
+     */
     static Rs2PrayerEnum prayerFor(int questId, WorldPoint at) {
-        return questId == Quest.PRIEST_IN_PERIL.getId() && at != null && at.getY() < 6400
+        return questId == Quest.DEMON_SLAYER.getId()
+                || questId == Quest.PRIEST_IN_PERIL.getId() && at != null && at.getY() < 6400
                 ? Rs2PrayerEnum.PROTECT_MAGIC : Rs2PrayerEnum.PROTECT_MELEE;
     }
 

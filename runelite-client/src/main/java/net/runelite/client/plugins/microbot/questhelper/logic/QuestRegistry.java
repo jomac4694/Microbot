@@ -20,6 +20,7 @@ public class QuestRegistry {
         QUEST_MAP.put(Quest.THE_TOURIST_TRAP.getId(), new TouristTrap());
         QUEST_MAP.put(Quest.SHEEP_HERDER.getId(), new SheepHerder());
         QUEST_MAP.put(Quest.PRIEST_IN_PERIL.getId(), new PriestInPeril());
+        QUEST_MAP.put(Quest.DEMON_SLAYER.getId(), new DemonSlayer());
         QUEST_MAP.put(Quest.NATURE_SPIRIT.getId(), new NatureSpirit());
 
     }

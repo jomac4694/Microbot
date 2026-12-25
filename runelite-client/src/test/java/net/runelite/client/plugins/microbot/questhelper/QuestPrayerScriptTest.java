@@ -65,4 +65,10 @@ public class QuestPrayerScriptTest {
     public void copesWithNoPosition() {
         assertFalse(QuestPrayerScript.isDangerous(Quest.WATERFALL_QUEST.getId(), "", null));
     }
+
+    @Test
+    public void theWizardsAroundDelrithUseMagic() {
+        org.junit.Assert.assertEquals(net.runelite.client.plugins.microbot.util.prayer.Rs2PrayerEnum.PROTECT_MAGIC,
+                QuestPrayerScript.prayerFor(net.runelite.api.Quest.DEMON_SLAYER.getId(), null));
+    }
 }
