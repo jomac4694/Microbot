@@ -161,6 +161,23 @@ public enum BankLocation {
                 return inRegion && Rs2Player.getSkillRequirement(Skill.MINING, 60, true);
             case FISHING_GUILD:
                 return Rs2Player.getSkillRequirement(Skill.FISHING, 68, true);
+            case LOVAKENGJ:
+            case HOSIDIUS:
+            case PISCARILIUS:
+            case ARCEUUS:
+            case WINTERTODT:
+            case SULPHUR_MINE:
+            case ZEAH_SAND_BANK:
+            case BLAST_MINE:
+            case SHAYZIEN_BANK:
+            case SHAYZIEN_CHEST:
+            case GREAT_KOUREND_CASTLE:
+            case HOSIDIUS_KITCHEN:
+            case VINERY_BANK:
+            case MOUNT_KARUULM:
+            case LANDS_END:
+                // The game refuses teleports there before the first visit, and nobody goes that far just to bank
+                return Microbot.getVarbitValue(VarbitID.ZEAH_PLAYERHASVISITED) == 1;
             case LEGENDS_GUILD:
                 return Rs2Player.getQuestState(Quest.LEGENDS_QUEST) == QuestState.FINISHED;
             case PORT_PHASMATYS:

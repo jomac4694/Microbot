@@ -39,7 +39,7 @@
 2898 3553 0		3853;3855;3857;3859;3861;3863;3865;3867				Y	T	19	4	Games necklace: Burthorpe
 2967 4384 2		3853;3855;3857;3859;3861;3863;3865;3867				Y	T	19	4	Games necklace: Corporeal Beast
 3245 9500 2		3853;3855;3857;3859;3861;3863;3865;3867	Tears of Guthix			Y	T	19	4	Games necklace: Tears of Guthix
-1631 3940 0		3853;3855;3857;3859;3861;3863;3865;3867				Y	T	19	4	Games necklace: Wintertodt Camp
+1631 3940 0		3853;3855;3857;3859;3861;3863;3865;3867		4897=1		Y	T	19	4	Games necklace: Wintertodt Camp
 										
 # Ring of Dueling (1-8)										
 3315 3235 0		2566;2564;2562;2560;2558;2556;2554;2552				Y	T	19	6	Ring of dueling: Emir's Arena

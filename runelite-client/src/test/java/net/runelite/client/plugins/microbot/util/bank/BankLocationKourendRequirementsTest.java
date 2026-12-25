@@ -2,6 +2,8 @@ package net.runelite.client.plugins.microbot.util.bank;
 
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.util.bank.enums.BankLocation;
 import net.runelite.client.plugins.microbot.util.player.Rs2Player;
 import org.junit.After;
@@ -30,20 +32,40 @@ public class BankLocationKourendRequirementsTest {
             BankLocation.GREAT_KOUREND_CASTLE,
             BankLocation.HOSIDIUS_KITCHEN,
             BankLocation.VINERY_BANK,
-            BankLocation.MOUNT_KARUULM
+            BankLocation.MOUNT_KARUULM,
+            BankLocation.LANDS_END
     };
 
     private MockedStatic<Rs2Player> player;
+    private MockedStatic<Microbot> microbot;
 
     @Before
     public void setUp() {
         player = Mockito.mockStatic(Rs2Player.class);
         player.when(() -> Rs2Player.getQuestState(any(Quest.class))).thenReturn(QuestState.NOT_STARTED);
+        microbot = Mockito.mockStatic(Microbot.class);
+        visited(1);
     }
 
     @After
     public void tearDown() {
         player.close();
+        microbot.close();
+    }
+
+    private void visited(int value) {
+        microbot.when(() -> Microbot.getVarbitValue(VarbitID.ZEAH_PLAYERHASVISITED)).thenReturn(value);
+    }
+
+    @Test
+    public void kourendBanksNeedAnEarlierVisit() {
+        player.when(Rs2Player::isMember).thenReturn(true);
+        player.when(Rs2Player::isInMemberWorld).thenReturn(true);
+        visited(0);
+        for (BankLocation bank : KOUREND_BANKS) {
+            assertFalse(bank.name(), bank.hasRequirements());
+        }
+        assertTrue(BankLocation.ARDOUGNE_NORTH.hasRequirements());
     }
 
     @Test
