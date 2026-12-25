@@ -91,6 +91,9 @@ public class QuestPrayerScript extends Script {
     }
 
     private boolean isNeeded(QuestHelper quest) {
+        if (quest.getQuest().getId() == Quest.NATURE_SPIRIT.getId()) {
+            return false; // ghasts hit for 3 at most, and the points are needed to make the swamp bloom
+        }
         long now = System.nanoTime() / 1_000_000;
         int health = Rs2Player.getBoostedSkillLevel(Skill.HITPOINTS);
         // Quests also hurt in other ways, like a hand crushed while mending a railing
