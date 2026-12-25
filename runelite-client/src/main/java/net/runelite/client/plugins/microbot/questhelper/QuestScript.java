@@ -201,7 +201,8 @@ public class QuestScript extends Script {
                 if (!super.run()) return;
                 if (getQuestHelperPlugin().getSelectedQuest() == null) return;
 
-                if (Rs2Player.isAnimating())
+                // Listening at a grill is a pose that lasts as long as the talk does
+                if (Rs2Player.isAnimating() && !Rs2Dialogue.isInDialogue())
                     Rs2Player.waitForAnimation();
 
                 QuestStep questStep = getQuestHelperPlugin().getSelectedQuest().getCurrentStep().getActiveStep();
