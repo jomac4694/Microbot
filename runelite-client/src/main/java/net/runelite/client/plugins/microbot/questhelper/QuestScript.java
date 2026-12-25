@@ -331,7 +331,7 @@ public class QuestScript extends Script {
                         return;
                     } else {
                         if (dialogueStartedStep != null) {
-                            dialogueCooldownEndsAt = System.currentTimeMillis() + Rs2Random.between(4000, 7000);
+                            dialogueCooldownEndsAt = System.currentTimeMillis() + Rs2Random.between(600, 1200);
                             multiNpcTarget.release();
                         }
                         dialogueStartedStep = null;
@@ -353,7 +353,7 @@ public class QuestScript extends Script {
                     }
 
 					if (questStep instanceof DetailedQuestStep && handleRequirements((DetailedQuestStep) questStep)) {
-						sleep(500, 1000);
+						sleep(150, 300);
 						return;
 					}
 
@@ -400,7 +400,7 @@ public class QuestScript extends Script {
                 ex.printStackTrace(System.out);
             }
         };
-        mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> runTracked(iteration), 0, Rs2Random.between(400, 1000), TimeUnit.MILLISECONDS);
+        mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> runTracked(iteration), 0, Rs2Random.between(150, 300), TimeUnit.MILLISECONDS);
         return true;
     }
 
@@ -1118,7 +1118,7 @@ public class QuestScript extends Script {
 			if (Rs2GrandExchange.buyItem(canonicalName, offerPrice, qty)) {
 				placedOffers++;
 			}
-			sleep(800, 1500);
+			sleep(400, 700);
 		}
 
 		if (placedOffers == 0) {
@@ -1218,7 +1218,7 @@ public class QuestScript extends Script {
 					Microbot.log("Quest helper: retry buy for " + canonicalName + " failed to place",
 							Level.WARN);
 				}
-				sleep(800, 1500);
+				sleep(400, 700);
 			}
 		}
 
@@ -1260,7 +1260,7 @@ public class QuestScript extends Script {
 		}
 		Microbot.status = "Collecting purchased quest items to bank";
 		Rs2GrandExchange.collectAllToBank();
-		sleep(800, 1200);
+		sleep(500, 700);
 
 		if (Rs2GrandExchange.isOpen()) {
 			Rs2GrandExchange.closeExchange();
