@@ -63,15 +63,15 @@ public class TheGrandTree extends BasicQuestHelper
 	FreeInventorySlotRequirement fourFreeInventorySlots;
 
 	Zone grandTreeF1, grandTreeF2, topOfGrandTree, hazelmereHouseFirstFloor, gloughHouse, shipyard, anitaHouse,
-		watchtower, grandTreeTunnels, cell;
+		watchtower, grandTreeTunnels, cell, outsideMainGate;
 
 	Requirement isInGrandTreeF1, isInGrandTreeF2, isInGrandTreeTop, isInGrandTree, isNearHazelmere,
 		isInCell, isInGloughsHouse, isInShipyard, isInAnitasHouse, isInWatchtower, blackDemonVisible,
-		isInGrandTreeTunnels, narnodeNearby;
+		isInGrandTreeTunnels, narnodeNearby, isOutsideMainGate;
 
 	QuestStep talkToKingNarnode, talkToKingNarnodeCaves, climbUpToHazelmere, talkToHazelmere, bringScrollToKingNarnode, climbUpToGlough,
 		talkToGlough, talkToKingNarnodeAfterGlough, talkToCharlie, returnToGlough, findGloughJournal, talkToGloughAgain, goToStronghold,
-		talkToCharlieFromCell, talkToKingNarnodeBeforeEscape, escapeByGlider, enterTheShipyard, talkToForeman, climbUpToAnita,
+		talkToFemi, talkToCharlieFromCell, talkToKingNarnodeBeforeEscape, escapeByGlider, enterTheShipyard, talkToForeman, climbUpToAnita,
 		talkToAnita, climbUpToGloughAgain, findInvasionPlans, takeInvasionPlansToKing, climbUpToGloughForWatchtower, climbUpToWatchtower,
 		placeTwigsT, placeTwigsU, placeTwigsZ, placeTwigsO, placeTwigs, climbDownTrapDoor, talkToGloughBeforeFight, killBlackDemon,
 		climbDownTrapDoorAfterFight, talkToKingAfterFight, findDaconiaStone, giveDaconiaStoneToKingNarnode;
@@ -151,6 +151,8 @@ public class TheGrandTree extends BasicQuestHelper
 			goTalkToCharlie3.setText("Return to Charlie. If entering the Stronghold through the south entrance you'll " +
 				"need to talk to Femi there. If you didn't help them previously you'll need to pay them 1k.");
 		}
+		// The guards send everyone away at the main gate now
+		goTalkToCharlie3.addStep(isOutsideMainGate, talkToFemi);
 		goTalkToCharlie3.addRequirement(lumberOrder);
 		goTalkToCharlie3.addRequirement(oneThousandCoins);
 		steps.put(90, goTalkToCharlie3);
@@ -247,6 +249,7 @@ public class TheGrandTree extends BasicQuestHelper
 		grandTreeF1 = new Zone(new WorldPoint(2437, 3474, 1), new WorldPoint(2493, 3511, 1));
 		grandTreeF2 = new Zone(new WorldPoint(2437, 3474, 2), new WorldPoint(2493, 3511, 2));
 		topOfGrandTree = new Zone(new WorldPoint(2438, 3511, 3), new WorldPoint(2493, 3478, 3));
+		outsideMainGate = new Zone(new WorldPoint(2440, 3365, 0), new WorldPoint(2480, 3384, 0));
 		cell = new Zone(new WorldPoint(2464, 3496, 3));
 		hazelmereHouseFirstFloor = new Zone(new WorldPoint(2674, 3089, 1), new WorldPoint(2680, 3085, 1));
 		gloughHouse = new Zone(new WorldPoint(2474, 3466, 1), new WorldPoint(2488, 3461, 1));
@@ -262,6 +265,7 @@ public class TheGrandTree extends BasicQuestHelper
 		isInGrandTreeF2 = new ZoneRequirement(grandTreeF2);
 		isInGrandTreeTop = new ZoneRequirement(topOfGrandTree);
 		isInCell = new ZoneRequirement(cell);
+		isOutsideMainGate = new ZoneRequirement(outsideMainGate);
 		isInGrandTree = new ZoneRequirement(grandTreeF1, grandTreeF2, topOfGrandTree);
 		isNearHazelmere = new ZoneRequirement(hazelmereHouseFirstFloor);
 		isInGloughsHouse = new ZoneRequirement(gloughHouse);
@@ -351,6 +355,9 @@ public class TheGrandTree extends BasicQuestHelper
 		talkToForeman = new NpcStep(this, NpcID.GRANDTREE_FOREMAN, new WorldPoint(3000, 3044, 0),
 			"Talk to the Foreman on the southern docks to get the Lumber order.");
 		talkToForeman.addDialogSteps("Sadly his wife is no longer with us!", "He loves worm holes.", "Anita.");
+
+		talkToFemi = new NpcStep(this, NpcID.GRANDTREE_FEMI, new WorldPoint(2459, 3382, 0),
+			"Talk to Femi outside the main gate to be snuck into the Stronghold.");
 
 		climbUpToAnita = new ObjectStep(this, ObjectID.SPIRALSTAIRS_WOODEN, new WorldPoint(2390, 3513, 0), "");
 		talkToAnita = new NpcStep(this, NpcID.GT_ANITA, "");
