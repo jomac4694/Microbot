@@ -49,6 +49,14 @@ public class TouristTrap extends BaseQuest {
             sleepUntil(() -> !Rs2Equipment.isWearing(worn.getId()), 2_000);
             return false;
         }
+        if (String.join(" ", step.getText()).contains("Mercenary Captain")) {
+            Rs2ItemModel staff = Rs2Inventory.items().filter(i -> isStaff(i.getName())).findFirst().orElse(null);
+            if (staff != null) { // it came off at the gate, and is needed again when the key was lost
+                Rs2Inventory.wear(staff.getId());
+                sleepUntil(() -> Rs2Equipment.isWearing(staff.getId()), 2_000);
+                return false;
+            }
+        }
         if (isInTheDesert(String.join(" ", step.getText()))) {
             Rs2ItemModel robe = Rs2Inventory.items().filter(i -> isDesertClothing(i.getName())).findFirst().orElse(null);
             if (robe != null) {
@@ -79,6 +87,10 @@ public class TouristTrap extends BaseQuest {
     /** The steps before the first visit to the camp. After that the slave has the clothes. */
     static boolean isInTheDesert(String step) {
         return step.startsWith("Talk to Irena south of the Shantay Pass.") || step.contains("Mercenary Captain");
+    }
+
+    static boolean isStaff(String name) {
+        return name != null && name.startsWith("Staff of ");
     }
 
     static boolean isDesertClothing(String name) {

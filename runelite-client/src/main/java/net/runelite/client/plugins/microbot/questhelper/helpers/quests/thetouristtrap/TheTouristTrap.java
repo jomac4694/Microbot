@@ -29,6 +29,7 @@ import net.runelite.client.plugins.microbot.questhelper.collections.ItemCollecti
 import net.runelite.client.plugins.microbot.questhelper.collections.KeyringCollection;
 import net.runelite.client.plugins.microbot.questhelper.panel.PanelDetails;
 import net.runelite.client.plugins.microbot.questhelper.questhelpers.BasicQuestHelper;
+import net.runelite.client.plugins.microbot.questhelper.requirements.util.LogicType;
 import net.runelite.client.plugins.microbot.questhelper.requirements.Requirement;
 import net.runelite.client.plugins.microbot.questhelper.requirements.conditional.Conditions;
 import net.runelite.client.plugins.microbot.questhelper.requirements.item.ItemRequirement;
@@ -61,7 +62,7 @@ public class TheTouristTrap extends BasicQuestHelper
 	//Items Required
 	ItemRequirement waterskins, knife, pickaxe, coins100, combatGear;
 
-	Requirement inJail, onSlope, inCamp, hasSlaveClothes, inUpstairs, onCliff, onSecondCliff, inJailEscape, inMine1, distractedSiad, searchedBookcase,
+	Requirement lostMetalKey, inJail, onSlope, inCamp, hasSlaveClothes, inUpstairs, onCliff, onSecondCliff, inJailEscape, inMine1, distractedSiad, searchedBookcase,
 		inDeepMine, inDeepMineP1, inDeepMineP2, anaOnCart, anaOnSurfaceInBarrel, anaOnSurface, anaPlacedOnCartOfLift, inMiningRoom, anaFree;
 
 	DetailedQuestStep talkToIrena, talkToCaptain, killCaptain, enterCamp, talkToSlave, enterMine, talkToGuard, leaveCamp, talkToShabim, enterCampForTask,
@@ -96,6 +97,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		ConditionalStep getSlaveClothes = new ConditionalStep(this, enterCamp);
 		getSlaveClothes.addStep(inJailEscape, escapeJailSteps);
 		getSlaveClothes.addStep(inCamp, talkToSlave);
+		getSlaveClothes.addStep(lostMetalKey, talkToCaptain);
 		steps.put(4, getSlaveClothes);
 		steps.put(5, getSlaveClothes);
 		steps.put(6, getSlaveClothes);
@@ -105,6 +107,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		goTalkToGuard.addStep(inJailEscape, escapeJailSteps);
 		goTalkToGuard.addStep(inMine1, talkToGuard);
 		goTalkToGuard.addStep(inCamp, enterMine);
+		goTalkToGuard.addStep(lostMetalKey, talkToCaptain);
 		steps.put(8, goTalkToGuard);
 		steps.put(9, goTalkToGuard);
 
@@ -122,6 +125,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		goGetPlans.addStep(inUpstairs, searchBookcase);
 		goGetPlans.addStep(inCamp, goUpToSiad);
 		goGetPlans.addStep(inMine1, leaveMine);
+		goGetPlans.addStep(lostMetalKey, talkToCaptain);
 		steps.put(11, goGetPlans);
 		steps.put(12, goGetPlans);
 
@@ -137,6 +141,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		returnWithPineapple.addStep(inJailEscape, escapeJailSteps);
 		returnWithPineapple.addStep(inMine1, talkToGuardWithPineapple);
 		returnWithPineapple.addStep(inCamp, enterMineWithPineapple);
+		returnWithPineapple.addStep(lostMetalKey, talkToCaptain);
 		steps.put(16, returnWithPineapple);
 
 		ConditionalStep captureAna = new ConditionalStep(this, enterCampAfterPineapple);
@@ -159,6 +164,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		captureAna.addStep(inDeepMine, getBarrel);
 		captureAna.addStep(inMine1, enterDeepMine);
 		captureAna.addStep(inCamp, enterMineAfterPineapple);
+		captureAna.addStep(lostMetalKey, talkToCaptain);
 		steps.put(17, captureAna);
 		steps.put(18, captureAna);
 		steps.put(19, captureAna);
@@ -254,6 +260,8 @@ public class TheTouristTrap extends BasicQuestHelper
 
 	public void setupConditions()
 	{
+		// Guards take the key from whoever they put in the cell. The captain drops another one.
+		lostMetalKey = new Conditions(LogicType.NOR, metalKey);
 		inJail = new ZoneRequirement(jail);
 		inCamp = new ZoneRequirement(camp);
 		inMine1 = new ZoneRequirement(mine1);
@@ -287,7 +295,8 @@ public class TheTouristTrap extends BasicQuestHelper
 		talkToIrena = new NpcStep(this, NpcID.IRENA, new WorldPoint(3304, 3112, 0), "Talk to Irena south of the Shantay Pass.");
 		talkToIrena.addDialogSteps("What's the matter?", "Is there a reward if I get her back?", "I'll look for your daughter.", "Okay Irena, calm down. I'll get your daughter back for you.", "Yes, I'll go on this quest!");
 		talkToCaptain = new NpcStep(this, NpcID.DESERTMININGCAPTAIN, new WorldPoint(3271, 3029, 0), "Talk to the Mercenary Captain outside the Desert Mining Camp. When he attacks you, kill him for a key.", combatGear);
-		talkToCaptain.addDialogSteps("Wow! A real captain!", "I'd love to work for a tough guy like you!", "Can't I do something for a strong Captain like you?", "Sorry Sir, I don't think I can do that.", "It's a funny captain who can't fight his own battles!");
+		talkToCaptain.addDialogSteps("Wow! A real captain!", "I'd love to work for a tough guy like you!", "Can't I do something for a strong Captain like you?", "Sorry Sir, I don't think I can do that.", "It's a funny captain who can't fight his own battles!",
+			"I've some information for you about Al Zaba Bhasim");
 		killCaptain = new NpcStep(this, NpcID.DESERTMININGCAPTAIN, new WorldPoint(3271, 3029, 0), "Kill the Mercenary Captain outside the Desert Mining Camp.", combatGear);
 
 		escapeJail = new ObjectStep(this, ObjectID.TOURTRAP_QIP_CELL_BARS_MULTI, new WorldPoint(3283, 3034, 0), "Bend the cell window and escape through it.");
