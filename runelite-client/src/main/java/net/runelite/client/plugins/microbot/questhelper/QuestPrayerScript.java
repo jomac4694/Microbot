@@ -39,6 +39,8 @@ public class QuestPrayerScript extends Script {
             Quest.WITCHS_HOUSE, List.of(new Fight("kill all four|attempt to pick up the ball", null, 0)),
             Quest.FIGHT_ARENA, List.of(new Fight("cell door|sammy|kill the|kill bouncer|general khazard",
                     new WorldPoint(2600, 3155, 0), 30)),
+            Quest.THE_TOURIST_TRAP, List.of(new Fight("mercenary captain", new WorldPoint(3271, 3029, 0), 12)),
+            Quest.THE_GRAND_TREE, List.of(new Fight("black demon|safespot the demon", null, 0)),
             Quest.TREE_GNOME_VILLAGE, List.of(
                     new Fight("crumbled wall|climb the ladder|first orb", new WorldPoint(2505, 3255, 0), 9),
                     new Fight("warlord|orbs of protection", new WorldPoint(2456, 3301, 0), 12)));

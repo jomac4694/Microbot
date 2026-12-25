@@ -34,6 +34,10 @@ public class QuestPrayerScriptTest {
         check(true, Quest.FIGHT_ARENA, "Kill Bouncer.", 2602, 3160);
         check(false, Quest.FIGHT_ARENA, "Kill Bouncer.", 2700, 3160);
         check(true, Quest.TREE_GNOME_VILLAGE, "Defeat the warlord.", 2456, 3301);
+        check(true, Quest.THE_TOURIST_TRAP, "Kill the Mercenary Captain outside the Desert Mining Camp.", 3271, 3031);
+        check(false, Quest.THE_TOURIST_TRAP, "Talk to the Mercenary Captain outside the camp.", 3290, 3100);
+        check(true, Quest.THE_GRAND_TREE, "Kill the black Demon. You can safespot from where Glough stands.", 2492, 9865);
+        check(false, Quest.THE_GRAND_TREE, "Talk to Glough.", 2476, 3463);
         check(true, Quest.WITCHS_HOUSE, "Kill all four forms.", 2935, 3462);
         check(false, Quest.WITCHS_HOUSE, "Go to the fountain.", 2935, 3462);
     }

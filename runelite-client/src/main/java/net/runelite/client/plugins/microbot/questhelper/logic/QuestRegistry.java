@@ -17,6 +17,7 @@ public class QuestRegistry {
         QUEST_MAP.put(Quest.PIRATES_TREASURE.getId(), new PiratesTreasure());
         QUEST_MAP.put(Quest.WITCHS_HOUSE.getId(), new WitchsHouse());
         QUEST_MAP.put(Quest.WATERFALL_QUEST.getId(), new WaterfallQuest());
+        QUEST_MAP.put(Quest.THE_TOURIST_TRAP.getId(), new TouristTrap());
 
     }
 
