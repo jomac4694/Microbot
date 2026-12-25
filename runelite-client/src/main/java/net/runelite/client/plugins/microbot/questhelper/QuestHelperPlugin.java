@@ -180,6 +180,9 @@ public class QuestHelperPlugin extends Plugin
 	@Inject
 	QuestPrayerScript questPrayerScript;
 
+	@Inject
+	QuestWalkGuard questWalkGuard;
+
 	@Provides
 	QuestHelperConfig getConfig(ConfigManager configManager)
 	{
@@ -236,6 +239,7 @@ public class QuestHelperPlugin extends Plugin
 		});
 		questScript.run(config, this);
 		questPrayerScript.run(config, this);
+		questWalkGuard.run(config, this);
 	}
 
 	@Override
@@ -261,6 +265,7 @@ public class QuestHelperPlugin extends Plugin
 		GlobalFakeObjects.setInitialized(false);
 		questScript.stopLoop();
 		questPrayerScript.stopLoop();
+		questWalkGuard.stopLoop();
 	}
 
 	// Run our base game tick checks later than other Quest Helper checks

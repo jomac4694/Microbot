@@ -19,6 +19,11 @@ public class TouristTrapTest {
     }
 
     @Test
+    public void alsoInsideTheCamp() {
+        assertTrue(TouristTrap.notAllowed("Talk to the Male Slave to the east to trade your robes.").test("Staff of fire"));
+    }
+
+    @Test
     public void takesOffSlaveClothesToLeave() {
         String step = "UNEQUIP THE SLAVE CLOTHES and leave the camp.";
         assertTrue(TouristTrap.notAllowed(step).test("Slave robe"));

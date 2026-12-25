@@ -26,6 +26,7 @@ public class QuestHelperPluginTurnOffTest
 	@Mock private ClientThread clientThread;
 	@Mock private QuestScript questScript;
 	@Mock private QuestPrayerScript questPrayerScript;
+	@Mock private QuestWalkGuard questWalkGuard;
 	@Mock private RuneliteObjectManager runeliteObjectManager;
 	@Mock private EventBus eventBus;
 	@Mock private PlayerStateManager playerStateManager;

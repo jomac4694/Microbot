@@ -276,6 +276,7 @@ public class QuestScript extends Script {
                 /**
                  * Execute custom logic for the quest
                  */
+                QuestStep checkedStep = activeStep(getQuestHelperPlugin().getSelectedQuest());
                 var questLogic = QuestRegistry.getQuest(getQuestHelperPlugin().getSelectedQuest().getQuest().getId());
                 if (questLogic instanceof PiratesTreasure) {
                     ((PiratesTreasure) questLogic).setMQuestPlugin(mQuestPlugin);
@@ -394,6 +395,12 @@ public class QuestScript extends Script {
                             sleepUntil(() -> Rs2Dialogue.isInDialogue() || !Rs2Player.isInteracting() && !Rs2Player.isMoving() && !Rs2Player.isAnimating());
                             return;
                         }
+                    }
+
+                    // The custom logic may have something to do first for a step that has only just come up, such as
+                    // undressing before The Tourist Trap's camp.
+                    if (activeStep(selectedQuest) != checkedStep) {
+                        return;
                     }
 
                     if (selectedQuest.getCurrentStep() instanceof ConditionalStep) {
@@ -2189,6 +2196,11 @@ public class QuestScript extends Script {
     static WorldPoint safeSpotFor(List<WorldPoint> spots, WorldPoint here) {
         return spots.stream().filter(s -> s.getPlane() == here.getPlane() && s.distanceTo(here) <= 15)
                 .min(Comparator.comparingInt(s -> s.distanceTo(here))).orElse(null);
+    }
+
+    static QuestStep activeStep(QuestHelper quest) {
+        QuestStep current = quest == null ? null : quest.getCurrentStep();
+        return current == null ? null : current.getActiveStep();
     }
 
     /**

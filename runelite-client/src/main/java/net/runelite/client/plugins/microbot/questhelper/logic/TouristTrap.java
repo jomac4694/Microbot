@@ -44,7 +44,7 @@ public class TouristTrap extends BaseQuest {
 
     /** What has to come off for this step, or null when it doesn't matter. */
     static Predicate<String> notAllowed(String step) {
-        if (step.startsWith("UNEQUIP ALL COMBAT GEAR")) {
+        if (step.startsWith("UNEQUIP ALL COMBAT GEAR") || step.startsWith("Talk to the Male Slave")) {
             return name -> !isDesertClothing(name);
         }
         if (step.startsWith("UNEQUIP THE SLAVE CLOTHES")) {
