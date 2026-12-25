@@ -2079,7 +2079,8 @@ public class QuestScript extends Script {
         // canReach() pathfinds through closed doors (the walker opens them en route), so canReach==true
         // doesn't mean a direct click will succeed. Require line-of-sight too, or we walk instead.
         if (npc != null && npc.getLocalLocation() != null && Rs2Camera.isTileOnScreen(npc.getLocalLocation())
-                && (Microbot.getClient().isInInstancedRegion() || (Rs2Walker.canReach(npc.getWorldLocation()) && npc.hasLineOfSight()))) {
+                && (Microbot.getClient().isInInstancedRegion() || isBesideTarget(Rs2Player.getWorldLocation(), npc.getWorldLocation())
+                || (Rs2Walker.canReach(npc.getWorldLocation()) && npc.hasLineOfSight()))) {
             if (isIterationCancelled()) {
                 return false;
             }
@@ -2135,7 +2136,7 @@ public class QuestScript extends Script {
         } else if (npc != null && npc.getLocalLocation() != null && !Rs2Camera.isTileOnScreen(npc.getLocalLocation())) {
             Rs2Walker.walkTo(npc.getWorldLocation(), 2);
         } else if (npc != null && (!npc.hasLineOfSight() || !Rs2Walker.canReach(npc.getWorldLocation()))) {
-            Rs2Walker.walkTo(npc.getWorldLocation(), 2);
+            Rs2Walker.walkTo(npc.getWorldLocation(), 1);
         } else {
             WorldPoint stepPoint = stepWorldPoint(step);
             if (stepPoint == null) {
@@ -2438,6 +2439,14 @@ public class QuestScript extends Script {
         }
 
         return "";
+    }
+
+    /**
+     * Some targets stand on a tile that blocks sight and walking, like Gertrude's Cat's crates, so they never count
+     * as seen or reachable. Walking closer than right next to them does nothing: click and let the game sort it out.
+     */
+    static boolean isBesideTarget(WorldPoint player, WorldPoint target) {
+        return player != null && target != null && player.distanceTo(target) <= 1;
     }
 
     private String chooseCorrectNPCOption(QuestStep step, Rs2NpcModel npc) {
