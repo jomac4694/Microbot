@@ -17,6 +17,7 @@ import net.runelite.client.plugins.microbot.util.inventory.Rs2ItemModel;
 import net.runelite.client.plugins.microbot.util.player.Rs2Player;
 import net.runelite.client.plugins.microbot.util.shop.Rs2Shop;
 import net.runelite.client.plugins.microbot.util.walker.Rs2PathApi;
+import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
 
 import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
 
@@ -196,7 +197,17 @@ public final class CatCare {
                 ? cat : null;
     }
 
+    /** Another script's walk goes on clicking while we act, and then neither works. It starts again by itself after. */
+    private static void standStill() {
+        if (Rs2Player.isMoving()) {
+            Rs2Walker.clearWalkingRoute("catcare");
+        }
+        sleepUntil(() -> !Rs2Player.isMoving() && !Rs2Player.isAnimating(), 8_000);
+        sleepUntil(() -> beside() != null, 2_500);
+    }
+
     private static boolean with(CatCarePlan.Do what) {
+        standStill();
         Rs2NpcModel cat = beside();
         if (cat == null) {
             return false; // it ran off again since we decided
