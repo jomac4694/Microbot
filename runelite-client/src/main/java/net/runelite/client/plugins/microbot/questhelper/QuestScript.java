@@ -421,7 +421,10 @@ public class QuestScript extends Script {
                 }
 
             } catch (Exception ex) {
-                System.out.println(ex.getMessage());
+                if (!String.valueOf(ex).equals(lastError)) { // a step that fails does so on every loop
+                    lastError = String.valueOf(ex);
+                    Microbot.log("Quest helper error: " + lastError, Level.WARN);
+                }
                 ex.printStackTrace(System.out);
             }
         };
@@ -500,6 +503,8 @@ public class QuestScript extends Script {
         return true;
     }
 
+    private String lastError;
+
     private void resetUnhandledOptionDismissals() {
         unhandledOptionDismissals = 0;
         unhandledOptionHeld = false;
@@ -570,6 +575,11 @@ public class QuestScript extends Script {
         List<String> text = step == null ? null : step.getText();
         String name = text == null || text.isEmpty() ? "the current step" : text.get(0);
         return "Quest helper: paused, this step is not automated. Do it yourself and it will continue: " + name;
+    }
+
+    /** Many steps only name an object, such as a cupboard in the room the player is in, and have no map position. */
+    static WorldPoint pointOrObject(WorldPoint stepPoint, WorldPoint object) {
+        return stepPoint != null ? stepPoint : object;
     }
 
     static WorldPoint stepWorldPoint(QuestStep step) {
@@ -2339,13 +2349,14 @@ public class QuestScript extends Script {
         // One tile away can still be the wrong side of a wall (Pirate's Treasure: outside the shop's back room).
         boolean canUse = object != null && isInteractableFromReachableTile(step, object);
         List<WorldPoint> useFrom = object == null || canUse ? List.of() : tilesToUseFrom(step, object);
-        if (step.getDefinedPoint().getWorldPoint() != null && !canUse
-                && (!useFrom.isEmpty() || Rs2Player.getWorldLocation().distanceTo2D(step.getDefinedPoint().getWorldPoint()) > 1)) {
+        WorldPoint stepPoint = pointOrObject(stepWorldPoint(step), object == null ? null : object.getWorldLocation());
+        if (stepPoint != null && !canUse
+                && (!useFrom.isEmpty() || Rs2Player.getWorldLocation().distanceTo2D(stepPoint) > 1)) {
             if (finishedByLastClick(step)) {
                 return false;
             }
             WorldPoint targetTile = null;
-            WorldPoint stepLocation = object == null ? step.getDefinedPoint().getWorldPoint() : currentStepObjectLocation(step, object);
+            WorldPoint stepLocation = object == null ? stepPoint : currentStepObjectLocation(step, object);
             if (stepLocation == null)
                 return false;
             int radius = 0;
@@ -2370,7 +2381,7 @@ public class QuestScript extends Script {
             if (activeRoute.isPresent()) {
                 var endpoint = activeRoute.getEndpoint();
                 if (endpoint.isPresent()
-                        && endpoint.get().distanceTo(step.getDefinedPoint().getWorldPoint()) <= 1)
+                        && endpoint.get().distanceTo(stepPoint) <= 1)
                     return false;
             } else if ((walkState == WalkerState.ARRIVED || walkState == WalkerState.UNREACHABLE) && object != null
                     && isWrongSide(object.getHash(), Rs2Player.getWorldLocation())) {
