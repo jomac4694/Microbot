@@ -230,13 +230,18 @@ public class WitchsHouse extends BaseQuest {
         while (here != stop && here >= 0 && System.currentTimeMillis() < end) {
             int click = WitchGarden.clickTowards(here, stop);
             Rs2Walker.walkFastCanvas(WitchGarden.ROUTE.get(click));
-            int from = here;
-            // Click again before getting there, so that it never stands still in the open.
+            int[] last = {here};
+            long[] moved = {System.currentTimeMillis()};
+            // Click again when it stands still on the way: that is in the open.
             sleepUntil(() -> {
                 lookForWitch();
                 int i = WitchGarden.indexOf(Rs2Player.getWorldLocation());
-                return i < 0 || i == click || click != stop && Math.abs(click - i) <= 5 && i != from;
-            }, 4_000);
+                if (i != last[0]) {
+                    last[0] = i;
+                    moved[0] = System.currentTimeMillis();
+                }
+                return i < 0 || i == click || System.currentTimeMillis() - moved[0] > 1_300;
+            }, 6_000);
             here = WitchGarden.indexOf(Rs2Player.getWorldLocation());
         }
     }

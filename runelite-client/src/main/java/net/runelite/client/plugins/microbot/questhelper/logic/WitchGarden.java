@@ -17,6 +17,11 @@ final class WitchGarden {
     /** Further than this a click can land somewhere else. */
     private static final int LONGEST_CLICK = 10;
     private static final int SEEN_COST = 10_000;
+    /** She sees a tile behind a hedge from at most this many of the 27 places on her walk. */
+    private static final int HIDDEN = 4;
+    /** A click takes effect up to this many ticks late. */
+    private static final int LATEST = 2;
+    private static final int NEVER = SEEN_COST * 10_000;
 
     private static final int[][] TURNS = {
             {2901, 3465}, {2901, 3460}, {2933, 3460}, {2933, 3466}, {2912, 3466}, {2912, 3467}, {2911, 3467}, {2911, 3469}
@@ -110,15 +115,31 @@ final class WitchGarden {
                 ? SEEN_COST + 200 * (EAST - WEST - Math.min(EAST - WEST, Math.abs(ROUTE.get(tile).getX() - x))) : 0;
     }
 
-    /** A dash that starts at that moment or a tick later: a click doesn't always take effect at once. */
+    /** The danger at about that moment: a click can take a tick or two, and she may be a tick off. */
+    private int around(int tile, int witchY, int tick) {
+        int worst = danger(tile, witchY, tick - 1) / 20;
+        for (int late = 0; late <= LATEST; late++) {
+            worst = Math.max(worst, danger(tile, witchY, tick + late));
+        }
+        return worst;
+    }
+
     private int dash(int from, int to, int tick, int speed, int witchY) {
         int length = Math.abs(to - from), direction = Integer.signum(to - from), ticks = (length + speed - 1) / speed;
-        int cost = ticks + 1 + danger(from, witchY, tick + 1);
+        int cost = ticks + 4 + around(from, witchY, tick); // dearer than waiting, or it paces about behind a hedge
         for (int i = 1; i <= ticks; i++) {
-            int tile = from + direction * Math.min(length, i * speed);
-            cost += Math.max(danger(tile, witchY, tick + i), danger(tile, witchY, tick + i + 1));
+            cost += around(from + direction * Math.min(length, i * speed), witchY, tick + i);
         }
         return cost;
+    }
+
+    /** Is there a hedge between her and this tile for nearly all of her walk? Only stop on such tiles. */
+    boolean hidden(int tile) {
+        int places = 0;
+        for (boolean[] column : seen[tile]) {
+            places += column[3463 - SOUTH] ? 1 : 0;
+        }
+        return places <= HIDDEN;
     }
 
     /** plan[tick of her round][tile] = the best tile to dash to, or the tile itself to wait. Kept per goal. */
@@ -126,17 +147,26 @@ final class WitchGarden {
 
     private int[][] plan(int goal, int speed, int witchY) {
         int size = ROUTE.size();
+        boolean[] hidden = new boolean[size];
+        for (int i = 0; i < size; i++) {
+            hidden[i] = hidden(i);
+        }
         int[][][] dash = new int[ROUND][size][size];
         for (int t = 0; t < ROUND; t++) {
             for (int from = 0; from < size; from++) {
                 for (int to = 0; to < size; to++) {
-                    dash[t][from][to] = from == to ? 1 + danger(from, witchY, t + 1) : dash(from, to, t, speed, witchY);
+                    if (from != to && to != goal && (!hidden[to] || Math.abs(to - from) > LONGEST_CLICK)
+                            || to == goal && Math.abs(to - from) > LONGEST_CLICK) {
+                        dash[t][from][to] = NEVER;
+                        continue;
+                    }
+                    dash[t][from][to] = from == to ? 1 + around(from, witchY, t + 1) : dash(from, to, t, speed, witchY);
                 }
             }
         }
         int[][] cost = new int[ROUND][size], plan = new int[ROUND][size];
         for (int[] row : cost) {
-            Arrays.fill(row, SEEN_COST * 1000);
+            Arrays.fill(row, NEVER);
         }
         for (boolean better = true; better; ) {
             better = false;
@@ -145,8 +175,15 @@ final class WitchGarden {
                 plan[t][goal] = goal;
                 for (int from = 0; from < size; from++) {
                     for (int to = 0; to < size && from != goal; to++) {
-                        int ticks = from == to ? 1 : (Math.abs(to - from) + speed - 1) / speed + 1;
-                        int c = dash[t][from][to] + cost[(t + ticks) % ROUND][to];
+                        if (dash[t][from][to] == NEVER) {
+                            continue;
+                        }
+                        int ticks = from == to ? 1 : (Math.abs(to - from) + speed - 1) / speed;
+                        int after = 0;
+                        for (int late = 0; late <= (from == to ? 0 : LATEST); late++) {
+                            after = Math.max(after, cost[(t + ticks + late) % ROUND][to]);
+                        }
+                        int c = Math.min(NEVER, dash[t][from][to] + after);
                         if (c < cost[t][from]) {
                             cost[t][from] = c;
                             plan[t][from] = to;

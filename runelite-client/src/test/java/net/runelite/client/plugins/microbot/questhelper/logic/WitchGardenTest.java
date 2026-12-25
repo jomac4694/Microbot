@@ -6,21 +6,20 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class WitchGardenTest {
-    private static final int[] GAPS = {2909, 2916, 2923, 2929};
+    /** Recorded in the game: per tile of the route, the places on her walk she sees it from (bit 0 is the west end). */
+    private static final String RECORDED = "0 0 0 0 0 0 0 66 3f f 7 3 70000 1f980 1ffc0 7fe0 "
+            + "3ff8 ffc 7ff 33f 7000001 1f98000 1ffc000 7fe000 3ff800 ffc00 7ff00 33f00 1c0 1800000 7c00000 3e00000 "
+            + "1f80000 cc0000 0 0 0 0 0 0 0 0 0 0 6600000 7c00000 7000000 6000000 "
+            + "4000000 0 19f000 3fc000 7f8000 1fe0000 3fc0000 7980000 0 33e0 7f80 ff00 3fc00 7f800 1f3000 0 "
+            + "0 0 c0000 0 0 ";
 
-    /** Hedges with gaps: a straight line from the witch only gets through where it crosses the hedge at a gap. */
     private static boolean[][][] garden() {
-        boolean[][][] seen = new boolean[WitchGarden.ROUTE.size()][WitchGarden.EAST - WitchGarden.WEST + 1][3];
-        for (int i = 0; i < seen.length; i++) {
-            WorldPoint p = WitchGarden.ROUTE.get(i);
-            int hedge = p.getY() == 3460 ? 3461 : p.getY() == 3466 ? 3465 : 0;
-            if (hedge == 0 || p.getX() > WitchGarden.EAST) continue;
+        String[] tiles = RECORDED.trim().split(" ");
+        boolean[][][] seen = new boolean[tiles.length][WitchGarden.EAST - WitchGarden.WEST + 1][3];
+        for (int i = 0; i < tiles.length; i++) {
+            int bits = Integer.parseInt(tiles[i], 16);
             for (int x = 0; x < seen[i].length; x++) {
-                for (int y = 0; y < 3; y++) {
-                    double wx = WitchGarden.WEST + x, wy = WitchGarden.SOUTH + y;
-                    long crossing = Math.round(wx + (p.getX() - wx) * (hedge - wy) / (p.getY() - wy));
-                    for (int gap : GAPS) seen[i][x][y] |= crossing == gap;
-                }
+                for (int y = 0; y < 3; y++) seen[i][x][y] = (bits >> x & 1) == 1;
             }
         }
         return seen;
@@ -34,6 +33,7 @@ public class WitchGardenTest {
         for (int tick = 1; tick < 400; tick++) {
             if (at == goal) return spotted;
             if (at == stop) {
+                if (at != from && !garden.hidden(at)) throw new AssertionError("stopped in the open at " + WitchGarden.ROUTE.get(at));
                 stop = garden.next(at, goal, new WorldPoint(witchX, 3463, 0), heading, speed);
                 late = delay;
             }
@@ -42,7 +42,7 @@ public class WitchGardenTest {
             if (late-- <= 0) for (int s = 0; s < speed && at != stop; s++) at += Integer.signum(stop - at);
             if (seen[at][witchX - WitchGarden.WEST][1]) spotted++;
         }
-        throw new AssertionError("never got there, stuck at " + WitchGarden.ROUTE.get(at));
+        throw new AssertionError("never got from " + from + " to " + goal + " at speed " + speed + " with delay " + delay + ", stuck at " + WitchGarden.ROUTE.get(at));
     }
 
     @Test
@@ -52,13 +52,13 @@ public class WitchGardenTest {
         StringBuilder caughtOn = new StringBuilder();
         for (int[] trip : trips) {
             for (int speed : new int[]{2, 1}) {
-                for (int delay : new int[]{0, 1}) {
+                for (int delay : new int[]{0, 1, 2}) {
                     int caught = 0, all = 0;
                     for (int x = WitchGarden.WEST; x <= WitchGarden.EAST; x++) {
                         for (int heading : new int[]{1, -1}) {
                             all++;
                             // walk() fails when it never arrives. Being seen on foot can't always be helped.
-                            if (walk(trip[0], trip[1], x, heading, speed, delay) > 0 && speed == 2) caught++;
+                            if (walk(trip[0], trip[1], x, heading, speed, delay) > 0 && (speed == 2 || delay < 2)) caught++;
                         }
                     }
                     if (caught > 0) caughtOn.append("\n").append(trip[0]).append("->").append(trip[1]).append(" speed ").append(speed)
@@ -67,6 +67,12 @@ public class WitchGardenTest {
             }
         }
         assertEquals("", caughtOn.toString());
+    }
+
+    @Test
+    public void readsTheRecording() {
+        assertEquals(WitchGarden.ROUTE.size(), seen.length);
+        assertEquals(RECORDED.trim(), garden.describe());
     }
 
     @Test
