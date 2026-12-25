@@ -1995,7 +1995,9 @@ public class Rs2Inventory {
             menuAction = MenuAction.WIDGET_TARGET_ON_WIDGET;
         } else if (action.equalsIgnoreCase("use")) {
             menuAction = MenuAction.WIDGET_TARGET;
-        } else if (action.equalsIgnoreCase("cast")) {
+        } else if (action.equalsIgnoreCase("cast") && identifier == -1) {
+            // A spell from the spellbook on this item. An item with a Cast of its own, like Nature Spirit's druidic
+            // spell, is clicked like any other
             menuAction = MenuAction.WIDGET_TARGET_ON_WIDGET;
         }
 

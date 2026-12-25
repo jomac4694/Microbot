@@ -405,3 +405,11 @@ The locked inventory slots are a bitmask in varbit `BANK_SIDE_SLOT_OVERVIEW` (54
 **Where this applies:** `Rs2GrandExchange.isSlotAvailable`, `getAvailableSlot`, `getActiveOfferSlots`, `cancelSpecificOffers`, and any code reading `getGrandExchangeOffers()`.
 
 **Defensive check:** Run `Rs2GrandExchangeOfferStateTest`.
+
+## 31. "Cast" on an item means two things
+
+`Rs2Inventory.interact(item, "Cast")` is how a spell from the spellbook, like High Alchemy, is aimed at an item, and it is sent as `WIDGET_TARGET_ON_WIDGET`. An item can also have a `Cast` option of its own, like Nature Spirit's druidic spell. That one is an ordinary `CC_OP` click; sent as a targeted spell it does nothing, without an error.
+
+**Where this applies:** `Rs2Inventory.invokeMenu`, which only aims a spell when the item has no `Cast` option itself.
+
+**Defensive check:** Run `Rs2InventoryInvokeMenuTest`.

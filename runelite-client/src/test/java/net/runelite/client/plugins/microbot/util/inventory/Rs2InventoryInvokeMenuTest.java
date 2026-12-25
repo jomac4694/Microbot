@@ -80,6 +80,43 @@ public class Rs2InventoryInvokeMenuTest {
     }
 
     @Test
+    public void castIsAnOrdinaryClickOnAnItemWithACastOfItsOwn() {
+        assertEquals(net.runelite.api.MenuAction.CC_OP, clickedAs("Druidic spell", "Cast", "Drop"));
+        assertEquals(net.runelite.api.MenuAction.WIDGET_TARGET_ON_WIDGET, clickedAs("Yew longbow", "Wield", "Drop"));
+    }
+
+    private static net.runelite.api.MenuAction clickedAs(String name, String... actions) {
+        ClientThread clientThread = mock(ClientThread.class);
+        when(clientThread.runOnClientThreadOptional(any())).thenReturn(Optional.of(true));
+        Widget container = mock(Widget.class);
+        when(container.getChildren()).thenReturn(new Widget[0]);
+        Rs2ItemModel item = mock(Rs2ItemModel.class);
+        when(item.getName()).thenReturn(name);
+        when(item.getInventoryActions()).thenReturn(actions);
+
+        try (MockedStatic<Rs2Inventory> inventory = Mockito.mockStatic(Rs2Inventory.class, Answers.CALLS_REAL_METHODS);
+             MockedStatic<Microbot> microbot = Mockito.mockStatic(Microbot.class);
+             MockedStatic<Rs2Widget> widgets = Mockito.mockStatic(Rs2Widget.class);
+             MockedStatic<Rs2Tab> tabs = Mockito.mockStatic(Rs2Tab.class);
+             MockedStatic<Rs2Bank> bank = Mockito.mockStatic(Rs2Bank.class);
+             MockedStatic<Rs2GrandExchange> ge = Mockito.mockStatic(Rs2GrandExchange.class);
+             MockedStatic<Rs2Shop> shop = Mockito.mockStatic(Rs2Shop.class))
+        {
+            microbot.when(Microbot::getClientThread).thenReturn(clientThread);
+            widgets.when(() -> Rs2Widget.getWidget(anyInt())).thenReturn(container);
+            inventory.when(Rs2Inventory::isItemSelected).thenReturn(false);
+            inventory.when(() -> Rs2Inventory.itemBounds(item)).thenReturn(null);
+            org.mockito.ArgumentCaptor<net.runelite.client.plugins.microbot.util.menu.NewMenuEntry> entry =
+                    org.mockito.ArgumentCaptor.forClass(net.runelite.client.plugins.microbot.util.menu.NewMenuEntry.class);
+
+            assertTrue(Rs2Inventory.interact(item, "Cast"));
+
+            microbot.verify(() -> Microbot.doInvoke(entry.capture(), any()));
+            return entry.getValue().getType();
+        }
+    }
+
+    @Test
     public void destroyOnClientThreadReturnsWithoutTouchingMissingConfirmWidget() {
         Client client = mock(Client.class);
         when(client.isClientThread()).thenReturn(true);
