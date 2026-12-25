@@ -155,6 +155,7 @@ Plugin Hub:
 
 Quest Helper:
   quest-helper status                     Current selected quest helper state
+  quest-helper states                     Every quest and whether it is finished
   quest-helper start --name <questName>   Select/start a quest helper
 
 Keyboard:
@@ -872,6 +873,9 @@ case "$1" in
     quest-helper)
         [[ $# -lt 2 ]] && { echo '{"error":"Usage: microbot-cli quest-helper status | start --name <questName>"}'; exit 1; }
         case "$2" in
+            states)
+                do_get "${BASE}/quest-helper/states"
+                ;;
             status)
                 do_get "${BASE}/quest-helper/status"
                 ;;
