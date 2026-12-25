@@ -1,0 +1,84 @@
+package net.runelite.client.plugins.microbot.catcare;
+
+import java.util.concurrent.TimeUnit;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.client.plugins.microbot.BlockingEvent;
+import net.runelite.client.plugins.microbot.BlockingEventPriority;
+import net.runelite.client.plugins.microbot.Microbot;
+import net.runelite.client.plugins.microbot.Script;
+import net.runelite.client.plugins.microbot.questhelper.QuestHelperConfig;
+import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
+import net.runelite.client.plugins.microbot.util.input.InputArbiter;
+import net.runelite.client.plugins.microbot.util.player.Rs2Player;
+import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
+
+/**
+ * For when no quest is played. Other plugins wait while the kitten is looked after, because it is a blocking event.
+ * While Quest Helper plays it does nothing: a blocking event could then come in the middle of a step.
+ */
+@Slf4j
+public class CatCareScript extends Script implements BlockingEvent {
+    private static final long STRETCH_MS = 150_000; // the game logs out who does nothing for five minutes
+
+    private CatCareConfig config;
+    private long stretched;
+    private WorldPoint home;
+
+    public boolean run(CatCareConfig config) {
+        this.config = config;
+        mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> {
+            try {
+                if (!Microbot.isLoggedIn() || !super.run() || !config.raise() || isQuesting()) {
+                    home = null;
+                    return;
+                }
+                stayAwake();
+            } catch (Exception ex) {
+                log.warn("Cat Care failed", ex);
+            }
+        }, 0, 1_000, TimeUnit.MILLISECONDS);
+        return true;
+    }
+
+    private void stayAwake() {
+        Microbot.status = "Raising the kitten";
+        WorldPoint at = Rs2Player.getWorldLocation();
+        if (at == null || System.currentTimeMillis() - stretched < STRETCH_MS) {
+            return;
+        }
+        stretched = System.currentTimeMillis();
+        if (home == null || home.distanceTo(at) > 5) {
+            home = at;
+        }
+        Rs2Walker.walkTo(at.equals(home) ? home.dx(-1) : home, 0);
+    }
+
+    static boolean isQuesting() {
+        return Microbot.getConfigManager().getConfig(QuestHelperConfig.class).startStopQuestHelper();
+    }
+
+    private CatCarePlan.Do plan() {
+        if (isQuesting() || InputArbiter.isHuman()) {
+            return CatCarePlan.Do.NOTHING;
+        }
+        // Without raising it is the user's choice whether it follows, and it is only looked after.
+        return CatCare.plan(config.raise(), config.raise() && Rs2Inventory.emptySlotCount() > 0);
+    }
+
+    @Override
+    public boolean validate() {
+        return plan() != CatCarePlan.Do.NOTHING;
+    }
+
+    @Override
+    public boolean execute() {
+        CatCare.act(plan());
+        return true;
+    }
+
+    @Override
+    public BlockingEventPriority priority() {
+        return BlockingEventPriority.LOWEST;
+    }
+}
