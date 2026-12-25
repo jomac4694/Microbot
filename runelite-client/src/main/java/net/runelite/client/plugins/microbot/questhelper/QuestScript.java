@@ -13,6 +13,7 @@ import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.Script;
 import net.runelite.client.plugins.microbot.agentserver.handler.ScriptHeartbeatRegistry;
 import net.runelite.client.plugins.microbot.api.tileobject.models.TileObjectType;
+import net.runelite.client.plugins.microbot.questhelper.logic.KittenCare;
 import net.runelite.client.plugins.microbot.questhelper.logic.PiratesTreasure;
 import net.runelite.client.plugins.microbot.questhelper.logic.QuestRegistry;
 import net.runelite.client.plugins.microbot.questhelper.questinfo.QuestHelperQuest;
@@ -278,6 +279,9 @@ public class QuestScript extends Script {
                 /**
                  * Execute custom logic for the quest
                  */
+                if (KittenCare.look(getQuestHelperPlugin().getSelectedQuest().getQuest().getId())) {
+                    return;
+                }
                 QuestStep checkedStep = activeStep(getQuestHelperPlugin().getSelectedQuest());
                 var questLogic = QuestRegistry.getQuest(getQuestHelperPlugin().getSelectedQuest().getQuest().getId());
                 if (questLogic instanceof PiratesTreasure) {
