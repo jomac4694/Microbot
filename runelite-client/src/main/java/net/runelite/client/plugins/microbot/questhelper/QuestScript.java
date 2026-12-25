@@ -68,6 +68,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -2337,7 +2339,7 @@ public class QuestScript extends Script {
                         .sorted(Comparator.comparing(x -> x.distanceTo(Rs2Player.getWorldLocation()))).findFirst().orElse(null);
 
                 if (radius > 10 && targetTile == null)
-                    targetTile = stepLocation;
+                    targetTile = standBeside(stepLocation, here);
             }
 
             WalkerState walkState = Rs2Walker.walkWithState(targetTile, stopWithin(!useFrom.isEmpty(), here, targetTile));
@@ -2420,6 +2422,32 @@ public class QuestScript extends Script {
     /** Close by and still out of reach means something is in between, so near is not good enough: go all the way. */
     static int stopWithin(boolean knowsWhereToStand, WorldPoint player, WorldPoint tile) {
         return knowsWhereToStand && player != null && player.distanceTo(tile) <= 6 ? 0 : 3;
+    }
+
+    /** Where {@link #standBeside} last had to search, and what it found: it is asked again on every loop. */
+    private WorldPoint besideTarget;
+    private WorldPoint besideTile;
+
+    /**
+     * An object that isn't loaded yet only has a map location, often a tile nobody can stand on. Sent there, the
+     * walker settles for any spot along the closed-off area around it (Witch's House: 30 tiles from the potted
+     * plant, on the other side of the garden).
+     */
+    private WorldPoint standBeside(WorldPoint target, WorldPoint here) {
+        if (!target.equals(besideTarget)) {
+            besideTile = reachableBeside(target, tile -> {
+                List<WorldPoint> path = Rs2Walker.getWalkPath(here, tile);
+                return path != null && !path.isEmpty() && path.get(path.size() - 1).equals(tile);
+            });
+            besideTarget = target;
+        }
+        return besideTile;
+    }
+
+    /** The target itself when it can be reached, else a tile next to it, else the target after all. */
+    static WorldPoint reachableBeside(WorldPoint target, Predicate<WorldPoint> reachable) {
+        return Stream.of(target, target.dy(-1), target.dy(1), target.dx(-1), target.dx(1))
+                .filter(reachable).findFirst().orElse(target);
     }
 
     private static List<WorldPoint> tilesToUseFrom(ObjectStep step, Rs2TileObjectModel object) {
