@@ -26,9 +26,10 @@ public class WitchGardenTest {
         return seen;
     }
 
+    private static final boolean[][][] seen = garden();
+    private static final WitchGarden garden = new WitchGarden(seen); // shared, as it remembers its plans
+
     private static int walk(int from, int goal, int witchX, int heading, int speed, int delay) {
-        boolean[][][] seen = garden();
-        WitchGarden garden = new WitchGarden(seen);
         int at = from, spotted = 0, stop = from, late = 0;
         for (int tick = 1; tick < 400; tick++) {
             if (at == goal) return spotted;
@@ -48,7 +49,7 @@ public class WitchGardenTest {
     public void runsToTheFountainAndTheShedUnseenWhereverTheWitchIs() {
         int[][] trips = {{WitchGarden.HOUSE_DOOR, WitchGarden.FOUNTAIN}, {WitchGarden.FOUNTAIN, WitchGarden.SHED_DOOR},
                 {WitchGarden.SHED_DOOR, WitchGarden.HOUSE_DOOR}};
-        StringBuilder seen = new StringBuilder();
+        StringBuilder caughtOn = new StringBuilder();
         for (int[] trip : trips) {
             for (int speed : new int[]{2, 1}) {
                 for (int delay : new int[]{0, 1}) {
@@ -60,18 +61,26 @@ public class WitchGardenTest {
                             if (walk(trip[0], trip[1], x, heading, speed, delay) > 0 && speed == 2) caught++;
                         }
                     }
-                    if (caught > 0) seen.append("\n").append(trip[0]).append("->").append(trip[1]).append(" speed ").append(speed)
+                    if (caught > 0) caughtOn.append("\n").append(trip[0]).append("->").append(trip[1]).append(" speed ").append(speed)
                             .append(" delay ").append(delay).append(": seen in ").append(caught).append(" of ").append(all);
                 }
             }
         }
-        assertEquals("", seen.toString());
+        assertEquals("", caughtOn.toString());
     }
 
     @Test
     public void herWalkTurnsRoundAtTheEnds() {
         assertEquals(WitchGarden.EAST - 1, WitchGarden.predict(WitchGarden.EAST - 1, 1, 2));
         assertEquals(WitchGarden.WEST + 2, WitchGarden.predict(WitchGarden.WEST + 1, -1, 3));
+        assertEquals("a full round", 2917, WitchGarden.predict(2917, 1, 52));
+    }
+
+    @Test
+    public void splitsALongRunIntoShortClicks() {
+        assertEquals(10, WitchGarden.clickTowards(0, 60));
+        assertEquals(50, WitchGarden.clickTowards(60, 0));
+        assertEquals(63, WitchGarden.clickTowards(60, 63));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldArea;
@@ -25,16 +26,20 @@ import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
 /**
  * Witch's House: the steps that take more than one click or need the witch to look the other way.
  */
+@Slf4j
 public class WitchsHouse extends BaseQuest {
     private static final int MOUSE = 4000;
+    private static final int WITCH_Y = 3463;
     private static final int READ_DIARY = 5;
     private static final WorldPoint MOUSE_HOLE = new WorldPoint(2903, 3466, 0);
     private static final WorldArea HOUSE = new WorldArea(2901, 3466, 7, 11, 0);
     private static final WorldArea SHED = new WorldArea(2934, 3459, 4, 8, 0);
 
     private WitchGarden garden;
-    private WorldPoint witchBefore;
-    private int heading = 1;
+    /** When and where the witch was last in view, and which way she went (0 until that is known). */
+    private int witchTick;
+    private int witchX;
+    private int heading;
 
     @Override
     public boolean executeCustomLogic() {
@@ -173,42 +178,67 @@ public class WitchsHouse extends BaseQuest {
                 sleepUntil(() -> Rs2Player.getRunEnergy() >= 35, 1_800);
             }
         }
-        Rs2NpcModel witch = Microbot.getRs2NpcCache().query().withId(NpcID.NORA_T_HAGG).nearest(60);
         if (garden == null) {
             boolean[][][] seen = Microbot.getClientThread().runOnClientThreadOptional(WitchsHouse::lookFromEverywhere).orElse(null);
             if (seen == null) {
                 return false;
             }
             garden = new WitchGarden(seen);
+            log.info("Witch's garden, how often she sees each tile: {}", garden.describe());
         }
-        WorldPoint witchAt = witch == null ? null : witch.getWorldLocation();
-        if (witchAt != null && witchBefore != null && witchAt.getX() != witchBefore.getX()) {
-            heading = Integer.signum(witchAt.getX() - witchBefore.getX());
-        }
-        boolean sawHerWalk = witchBefore != null;
-        witchBefore = witchAt;
-        if (witchAt != null && !sawHerWalk) {
-            sleep(650); // one look isn't enough to know which way she is going
+        lookForWitch();
+        int tick = Microbot.getClient().getTickCount();
+        if (heading == 0) {
+            // The game only shows her within about 15 tiles. Not in view doesn't mean not there.
+            Microbot.status = "Waiting for the witch to come into view";
+            sleep(100, 150);
             return false;
         }
         int speed = Rs2Player.getRunEnergy() > 15 ? 2 : 1;
-        int stop = garden.next(here, goal, witchAt, heading, speed);
+        int now = witchX;
+        int way = heading;
+        for (int i = witchTick; i < tick; i++) {
+            int next = WitchGarden.predict(now, way, 1);
+            way = next - now;
+            now = next;
+        }
+        int stop = garden.next(here, goal, new WorldPoint(now, WITCH_Y, 0), way, speed);
         if (stop == here) {
             Microbot.status = "Hiding from the witch";
-            sleepUntil(() -> !witchAtSamePlace(witchAt), 700); // look again once a game tick
+            sleepUntil(() -> Microbot.getClient().getTickCount() != tick, 700);
             return false;
         }
-        // Changing course halfway is what gets one seen, so finish each dash.
-        WorldPoint tile = WitchGarden.ROUTE.get(stop);
-        Rs2Walker.walkFastCanvas(tile);
-        sleepUntil(() -> tile.equals(Rs2Player.getWorldLocation()), (Math.abs(stop - here) / speed + 3) * 600);
-        witchBefore = null; // she may have turned round meanwhile
+        run(here, stop, speed);
         return false;
     }
 
-    private static boolean witchAtSamePlace(WorldPoint before) {
+    /** Finishes the dash once started: changing course halfway is what gets one seen. */
+    private void run(int here, int stop, int speed) {
+        long end = System.currentTimeMillis() + (Math.abs(stop - here) / speed + 4) * 600L;
+        while (here != stop && here >= 0 && System.currentTimeMillis() < end) {
+            int click = WitchGarden.clickTowards(here, stop);
+            Rs2Walker.walkFastCanvas(WitchGarden.ROUTE.get(click));
+            int from = here;
+            // Click again before getting there, so that it never stands still in the open.
+            sleepUntil(() -> {
+                lookForWitch();
+                int i = WitchGarden.indexOf(Rs2Player.getWorldLocation());
+                return i < 0 || i == click || click != stop && Math.abs(click - i) <= 5 && i != from;
+            }, 4_000);
+            here = WitchGarden.indexOf(Rs2Player.getWorldLocation());
+        }
+    }
+
+    private void lookForWitch() {
         Rs2NpcModel witch = Microbot.getRs2NpcCache().query().withId(NpcID.NORA_T_HAGG).nearest(60);
-        return witch == null ? before == null : witch.getWorldLocation().equals(before);
+        WorldPoint at = witch == null ? null : witch.getWorldLocation();
+        if (at == null || at.getX() == witchX) {
+            return;
+        }
+        int tick = Microbot.getClient().getTickCount();
+        heading = Math.abs(at.getX() - witchX) <= 3 && tick - witchTick <= 3 ? Integer.signum(at.getX() - witchX) : 0;
+        witchX = at.getX();
+        witchTick = tick;
     }
 
     /** What the witch can see from each of her tiles, or null while part of the garden isn't loaded. */

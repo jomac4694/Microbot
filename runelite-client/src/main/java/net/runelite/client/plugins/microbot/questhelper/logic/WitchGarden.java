@@ -1,7 +1,10 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.runelite.api.coords.WorldPoint;
 
 /**
@@ -9,9 +12,10 @@ import net.runelite.api.coords.WorldPoint;
  * anyone she sees. Where she can see through the gaps depends on where she is, so time the whole walk around hers.
  */
 final class WitchGarden {
-    /** The tiles the witch walks on. */
-    static final int WEST = 2903, EAST = 2931, SOUTH = 3462, NORTH = 3464;
-    private static final int HORIZON = 220;
+    /** The witch walks from one end to the other along y = 3463, one tile a tick, and turns without a pause. */
+    static final int WEST = 2904, EAST = 2930, SOUTH = 3462, NORTH = 3464;
+    /** Further than this a click can land somewhere else. */
+    private static final int LONGEST_CLICK = 10;
     private static final int SEEN_COST = 10_000;
 
     private static final int[][] TURNS = {
@@ -68,20 +72,96 @@ final class WitchGarden {
         return x;
     }
 
-    /** More when she is close, and nothing when she can't see the tile from there or a tile further on. */
-    private int danger(int tile, int witchX, int witchY) {
-        int cost = 0;
-        for (int x = Math.max(WEST, witchX - 1); x <= Math.min(EAST, witchX + 1); x++) {
-            if (seen[tile][x - WEST][witchY - SOUTH]) {
-                cost = Math.max(cost, SEEN_COST + 200 * (EAST - WEST - Math.min(EAST - WEST, Math.abs(ROUTE.get(tile).getX() - x))));
+    /** The next tile to click on the way to a stop: never past the end of the run. */
+    static int clickTowards(int from, int stop) {
+        return from + Integer.signum(stop - from) * Math.min(LONGEST_CLICK, Math.abs(stop - from));
+    }
+
+    /** For the log: per tile of the route, from how many places on her walk she sees it (0 to 9). */
+    String describe() {
+        StringBuilder s = new StringBuilder();
+        for (boolean[][] tile : seen) {
+            int n = 0;
+            for (boolean[] column : tile) {
+                n += column[3463 - SOUTH] ? 1 : 0;
             }
+            s.append(Math.min(9, n));
+        }
+        return s.toString();
+    }
+
+    /** Her whole round, there and back. */
+    static final int ROUND = 2 * (EAST - WEST);
+
+    /** Where she is that many ticks after setting off from the west end. */
+    static int place(int tick) {
+        int t = Math.floorMod(tick, ROUND);
+        return t <= EAST - WEST ? WEST + t : EAST - (t - (EAST - WEST));
+    }
+
+    private static int tickOf(int x, int heading) {
+        return heading > 0 ? x - WEST : ROUND - (x - WEST);
+    }
+
+    /** What it costs to be on a tile at that moment: a lot when she sees it, and more when she is close. */
+    private int danger(int tile, int witchY, int tick) {
+        int x = place(tick);
+        return seen[tile][x - WEST][witchY - SOUTH]
+                ? SEEN_COST + 200 * (EAST - WEST - Math.min(EAST - WEST, Math.abs(ROUTE.get(tile).getX() - x))) : 0;
+    }
+
+    /** A dash that starts at that moment or a tick later: a click doesn't always take effect at once. */
+    private int dash(int from, int to, int tick, int speed, int witchY) {
+        int length = Math.abs(to - from), direction = Integer.signum(to - from), ticks = (length + speed - 1) / speed;
+        int cost = ticks + 1 + danger(from, witchY, tick + 1);
+        for (int i = 1; i <= ticks; i++) {
+            int tile = from + direction * Math.min(length, i * speed);
+            cost += Math.max(danger(tile, witchY, tick + i), danger(tile, witchY, tick + i + 1));
         }
         return cost;
     }
 
+    /** plan[tick of her round][tile] = the best tile to dash to, or the tile itself to wait. Kept per goal. */
+    private final Map<String, int[][]> plans = new HashMap<>();
+
+    private int[][] plan(int goal, int speed, int witchY) {
+        int size = ROUTE.size();
+        int[][][] dash = new int[ROUND][size][size];
+        for (int t = 0; t < ROUND; t++) {
+            for (int from = 0; from < size; from++) {
+                for (int to = 0; to < size; to++) {
+                    dash[t][from][to] = from == to ? 1 + danger(from, witchY, t + 1) : dash(from, to, t, speed, witchY);
+                }
+            }
+        }
+        int[][] cost = new int[ROUND][size], plan = new int[ROUND][size];
+        for (int[] row : cost) {
+            Arrays.fill(row, SEEN_COST * 1000);
+        }
+        for (boolean better = true; better; ) {
+            better = false;
+            for (int t = ROUND - 1; t >= 0; t--) {
+                cost[t][goal] = 0;
+                plan[t][goal] = goal;
+                for (int from = 0; from < size; from++) {
+                    for (int to = 0; to < size && from != goal; to++) {
+                        int ticks = from == to ? 1 : (Math.abs(to - from) + speed - 1) / speed + 1;
+                        int c = dash[t][from][to] + cost[(t + ticks) % ROUND][to];
+                        if (c < cost[t][from]) {
+                            cost[t][from] = c;
+                            plan[t][from] = to;
+                            better = true;
+                        }
+                    }
+                }
+            }
+        }
+        return plan;
+    }
+
     /**
-     * Where to click now, as a place on the route, or {@code from} to stay put. Looks for the walk on which she sees
-     * the player least, and the quickest one of those.
+     * Where to dash to now, as a place on the route, or {@code from} to stay put: the way on which she sees the
+     * player least, and the quickest one of those.
      *
      * @param heading 1 when the witch walks east, -1 when she walks west
      * @param speed   tiles a tick: 2 when running
@@ -90,57 +170,9 @@ final class WitchGarden {
         if (from == goal || witch == null) {
             return goal;
         }
-        int size = ROUTE.size();
-        int witchY = Math.max(SOUTH, Math.min(NORTH, witch.getY()));
-        int witchX = Math.max(WEST, Math.min(EAST, witch.getX()));
-        int[][] cost = new int[HORIZON + 1][size];
-        for (int i = 0; i < size; i++) {
-            cost[HORIZON][i] = i == goal ? 0 : SEEN_COST * 20 + Math.abs(goal - i);
-        }
-        for (int tick = HORIZON - 1; tick >= 0; tick--) {
-            int x = predict(witchX, heading, tick + 1);
-            int[] danger = new int[size];
-            for (int i = 0; i < size; i++) {
-                danger[i] = danger(i, x, witchY);
-            }
-            for (int i = 0; i < size; i++) {
-                int best = Integer.MAX_VALUE;
-                for (int move = -speed; move <= speed; move++) {
-                    int to = i + move;
-                    if (to >= 0 && to < size) {
-                        // A click can take effect a tick late, so being left behind has to be safe as well.
-                        best = Math.min(best, cost[tick + 1][to] + Math.max(danger[to], danger[i]));
-                    }
-                }
-                cost[tick][i] = i == goal ? 0 : best + 1;
-            }
-        }
-        // Follow the plan until it waits or turns back: one click covers that much.
-        int at = from, direction = 0;
-        for (int tick = 0; tick < HORIZON && at != goal; tick++) {
-            int x = predict(witchX, heading, tick + 1);
-            int best = Integer.MAX_VALUE, to = at;
-            for (int move : speed == 2 ? new int[]{0, 2, -2, 1, -1} : new int[]{0, 1, -1}) {
-                int tile = at + move;
-                if (tile >= 0 && tile < size) {
-                    int c = cost[tick + 1][tile] + Math.max(danger(tile, x, witchY), danger(at, x, witchY));
-                    if (c < best) {
-                        best = c;
-                        to = tile;
-                    }
-                }
-            }
-            int step = Integer.signum(to - at);
-            if (step == 0 || direction != 0 && step != direction) {
-                break;
-            }
-            direction = step;
-            boolean shorter = Math.abs(to - at) < speed;
-            at = to;
-            if (shorter) {
-                break; // a run covers two tiles a tick, so only the last step can be a single one
-            }
-        }
-        return at;
+        int y = Math.max(SOUTH, Math.min(NORTH, witch.getY()));
+        int x = Math.max(WEST, Math.min(EAST, witch.getX()));
+        return plans.computeIfAbsent(goal + ":" + speed + ":" + y, k -> plan(goal, speed, y))
+                [Math.floorMod(tickOf(x, heading), ROUND)][from];
     }
 }
