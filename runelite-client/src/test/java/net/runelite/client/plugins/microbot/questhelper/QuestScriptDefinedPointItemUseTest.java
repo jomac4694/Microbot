@@ -4,6 +4,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.questhelper.requirements.item.ItemRequirement;
+import net.runelite.client.plugins.microbot.questhelper.steps.NpcStep;
 import net.runelite.client.plugins.microbot.questhelper.steps.ObjectStep;
 import net.runelite.client.plugins.microbot.util.walker.WalkerState;
 import org.junit.Test;
@@ -26,6 +27,24 @@ public class QuestScriptDefinedPointItemUseTest
 		assertEquals(cupboard, QuestScript.pointOrObject(null, cupboard));
 		assertEquals(TAI_BWO_WANNAI, QuestScript.pointOrObject(TAI_BWO_WANNAI, cupboard));
 		assertEquals(null, QuestScript.pointOrObject(null, null));
+	}
+
+	@Test
+	public void waitsForTheRestOfATalkThatKeepsStartingOver()
+	{
+		QuestScript script = new QuestScript();
+		NpcStep king = new NpcStep(null, 8019, "Talk to King Narnode deeper in the cave.");
+		for (int i = 0; i < 3; i++)
+		{
+			assertEquals(700, script.talkAgainAfter(king, 700));
+		}
+		assertEquals(8_000, script.talkAgainAfter(king, 700));
+		assertEquals(700, script.talkAgainAfter(new NpcStep(null, 1, "Talk to someone else."), 700));
+		NpcStep demon = new NpcStep(null, 2, "Kill the black Demon.");
+		for (int i = 0; i < 6; i++)
+		{
+			assertEquals(700, script.talkAgainAfter(demon, 700));
+		}
 	}
 
 	@Test

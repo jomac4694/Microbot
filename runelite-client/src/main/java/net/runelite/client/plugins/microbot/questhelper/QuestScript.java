@@ -350,13 +350,14 @@ public class QuestScript extends Script {
                         return;
                     } else {
                         if (dialogueStartedStep != null) {
-                            dialogueCooldownEndsAt = System.currentTimeMillis() + Rs2Random.between(600, 1200);
+                            dialogueCooldownEndsAt = System.currentTimeMillis()
+                                    + talkAgainAfter(dialogueStartedStep, Rs2Random.between(600, 1200));
                             multiNpcTarget.release();
                         }
                         dialogueStartedStep = null;
                     }
 
-                    if (System.currentTimeMillis() < dialogueCooldownEndsAt) {
+                    if (System.currentTimeMillis() < dialogueCooldownEndsAt && (!longCooldown || questStep == talkedStep)) {
                         return;
                     }
 
@@ -501,6 +502,24 @@ public class QuestScript extends Script {
         }
         unhandledOptionNoticeSent = true;
         return true;
+    }
+
+    private static final int TALKS_BEFORE_WAITING = 3;
+    private static final int WAIT_FOR_THE_REST_MS = 8_000;
+    private QuestStep talkedStep;
+    private int talks;
+    private boolean longCooldown;
+
+    /**
+     * A conversation can fall silent while someone walks up, as when King Narnode calls his guard in The Grand Tree.
+     * Talking again in that gap starts it all over, so after a few talks without the quest moving on, wait it out.
+     */
+    long talkAgainAfter(QuestStep step, long usual) {
+        talks = step == talkedStep ? talks + 1 : 1;
+        talkedStep = step;
+        longCooldown = talks > TALKS_BEFORE_WAITING && step instanceof NpcStep
+                && (step.getText() == null || step.getText().stream().noneMatch(x -> KILL_WORD.matcher(x).find()));
+        return longCooldown ? WAIT_FOR_THE_REST_MS : usual;
     }
 
     private String lastError;
