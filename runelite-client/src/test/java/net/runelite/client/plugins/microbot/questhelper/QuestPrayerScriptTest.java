@@ -1,0 +1,45 @@
+package net.runelite.client.plugins.microbot.questhelper;
+
+import net.runelite.api.Quest;
+import net.runelite.api.coords.WorldPoint;
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+
+public class QuestPrayerScriptTest {
+    private static void check(boolean wanted, Quest quest, String step, int x, int y) {
+        assertEquals(quest + ", " + step, wanted,
+                QuestPrayerScript.isDangerous(quest.getId(), step, new WorldPoint(x, y, 0)));
+    }
+
+    @Test
+    public void praysInDungeonsThatHitTooHard() {
+        check(true, Quest.THE_KNIGHTS_SWORD, "Mine blurite ore.", 3050, 9567);
+        check(false, Quest.THE_KNIGHTS_SWORD, "Talk to Thurgo.", 3000, 3144);
+        check(false, Quest.SHEEP_SHEARER, "Go on.", 3050, 9567);
+    }
+
+    @Test
+    public void savesPrayerWhereWaterfallQuestIsHarmless() {
+        check(false, Quest.WATERFALL_QUEST, "Talk to Golrie.", 2514, 9580);
+        check(true, Quest.WATERFALL_QUEST, "Search Glarial's Tomb.", 2542, 9812);
+        check(true, Quest.WATERFALL_QUEST, "Enter the west room with the key.", 2575, 9892);
+        check(false, Quest.WATERFALL_QUEST, "Use 1 earth, water and air rune on each of the 6 pillars", 2566, 9906);
+        check(false, Quest.WATERFALL_QUEST, "Use Glarial's urn on the Chalice", 2603, 9912);
+    }
+
+    @Test
+    public void praysBeforeAKnownFightButNotOnTheWay() {
+        check(true, Quest.FIGHT_ARENA, "Kill Bouncer.", 2602, 3160);
+        check(false, Quest.FIGHT_ARENA, "Kill Bouncer.", 2700, 3160);
+        check(true, Quest.TREE_GNOME_VILLAGE, "Defeat the warlord.", 2456, 3301);
+        check(true, Quest.WITCHS_HOUSE, "Kill all four forms.", 2935, 3462);
+        check(false, Quest.WITCHS_HOUSE, "Go to the fountain.", 2935, 3462);
+    }
+
+    @Test
+    public void copesWithNoPosition() {
+        assertFalse(QuestPrayerScript.isDangerous(Quest.WATERFALL_QUEST.getId(), "", null));
+    }
+}

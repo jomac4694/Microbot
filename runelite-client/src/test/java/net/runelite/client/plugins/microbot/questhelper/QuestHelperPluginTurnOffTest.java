@@ -25,6 +25,7 @@ public class QuestHelperPluginTurnOffTest
 	@Mock private QuestManager questManager;
 	@Mock private ClientThread clientThread;
 	@Mock private QuestScript questScript;
+	@Mock private QuestPrayerScript questPrayerScript;
 	@Mock private RuneliteObjectManager runeliteObjectManager;
 	@Mock private EventBus eventBus;
 	@Mock private PlayerStateManager playerStateManager;
@@ -71,6 +72,7 @@ public class QuestHelperPluginTurnOffTest
 		plugin.shutDown();
 
 		verify(questScript).stopLoop();
+		verify(questPrayerScript).stopLoop();
 		verify(questScript, never()).shutdown();
 	}
 }

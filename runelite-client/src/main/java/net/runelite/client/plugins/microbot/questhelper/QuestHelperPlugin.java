@@ -177,6 +177,8 @@ public class QuestHelperPlugin extends Plugin
 	public boolean fullCrate;
 	@Inject
 	QuestScript questScript;
+	@Inject
+	QuestPrayerScript questPrayerScript;
 
 	@Provides
 	QuestHelperConfig getConfig(ConfigManager configManager)
@@ -233,6 +235,7 @@ public class QuestHelperPlugin extends Plugin
 			}
 		});
 		questScript.run(config, this);
+		questPrayerScript.run(config, this);
 	}
 
 	@Override
@@ -257,6 +260,7 @@ public class QuestHelperPlugin extends Plugin
 
 		GlobalFakeObjects.setInitialized(false);
 		questScript.stopLoop();
+		questPrayerScript.stopLoop();
 	}
 
 	// Run our base game tick checks later than other Quest Helper checks
