@@ -25,6 +25,8 @@ final class CatCarePlan {
         /** A window or conversation is open, which a click would close. */
         boolean window;
         boolean kittenFollows;
+        /** Beside us, with nothing in between. Not on another roof, or still catching up. */
+        boolean near;
         boolean kittenInBag;
         boolean grownCatFollows;
         /** This is a good time for it to walk along. */
@@ -50,6 +52,9 @@ final class CatCarePlan {
         boolean late = v.sinceFed >= FEED_LATE || v.sincePlayed >= (v.wool ? WOOL_LATE : STROKE_LATE);
         if (v.busy && !(late && v.kittenFollows)) {
             return Do.NOTHING;
+        }
+        if ((v.kittenFollows || v.grownCatFollows) && !v.near) {
+            return Do.NOTHING; // clicking it would make us walk after it, or say that we can't get there
         }
         boolean collect = v.mayCollect && v.room;
         if (v.grownCatFollows) {

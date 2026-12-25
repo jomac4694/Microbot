@@ -12,7 +12,7 @@ import static org.junit.Assert.assertTrue;
 public class CatCarePlanTest {
     private static View following() {
         View v = new View();
-        v.kittenFollows = v.mayFollow = v.mayCollect = v.fish = v.room = true;
+        v.kittenFollows = v.near = v.mayFollow = v.mayCollect = v.fish = v.room = true;
         return v;
     }
 
@@ -101,6 +101,20 @@ public class CatCarePlanTest {
 
     /** Three hours with fights and walks that come and go, and clicks that miss, by the wiki's rules. */
     @Test
+    public void leavesItAloneOnAnotherRoofHoweverLateItIs() {
+        View v = following();
+        v.sinceFed = CatCarePlan.FEED_LATE;
+        v.near = false;
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
+        v.near = true;
+        assertEquals(Do.FEED, CatCarePlan.next(v));
+        v.kittenFollows = false;
+        v.grownCatFollows = true;
+        v.near = false;
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
+    }
+
+    @Test
     public void neverLosesOneInThreeHours() {
         for (int seed = 0; seed < 4_000; seed++) {
             Random r = new Random(seed);
@@ -115,8 +129,9 @@ public class CatCarePlanTest {
                 busy = busy > 0 ? busy - step : r.nextInt(8) == 0 ? r.nextInt(240) * 1_000L : 0;
                 v.danger = danger > 0;
                 v.busy = busy > 0;
+                v.near = r.nextInt(3) > 0; // now and then it is still on the roof behind us
                 Do what = CatCarePlan.next(v);
-                assertTrue(what == Do.NOTHING || !v.danger);
+                assertTrue(what == Do.NOTHING || !v.danger && v.near);
                 boolean hit = r.nextInt(4) > 0;
                 if (what == Do.FEED && hit) {
                     v.sinceFed = hungry = 0;

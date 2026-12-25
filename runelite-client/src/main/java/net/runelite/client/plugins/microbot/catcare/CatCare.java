@@ -37,6 +37,8 @@ public final class CatCare {
     private static final long RETRY_MS = 15_000;
     private static final int ATTACKER_DISTANCE = 10;
     private static final int HEALTHY = 50;
+    private static final int BESIDE = 2;
+    private static final int PLAYTIME_MS = 8_000; // it plays for more than four seconds before the game says so
 
     private static volatile boolean on;
     private static volatile String follower;
@@ -113,6 +115,7 @@ public final class CatCare {
         v.kittenInBag = inBag;
         v.kittenFollows = isKitten(name);
         v.grownCatFollows = isCat(name) && !isKitten(name);
+        v.near = isCat(name) && beside() != null;
         v.mayFollow = mayFollow;
         v.mayCollect = mayCollect;
         v.danger = isDangerous();
@@ -162,11 +165,23 @@ public final class CatCare {
                 && sleepUntil(() -> isKitten(follower), 3_000);
     }
 
-    private static boolean with(CatCarePlan.Do what) {
+    /** The cat, once it has caught up with us and stands where we can get to it. */
+    private static Rs2NpcModel beside() {
         int index = followerIndex;
+        WorldPoint at = Rs2Player.getWorldLocation();
         Rs2NpcModel cat = Microbot.getRs2NpcCache().query().where(n -> n.getIndex() == index).nearest(ATTACKER_DISTANCE);
-        if (cat == null || !isCat(cat.getName())) {
-            return false; // it is catching up
+        if (at == null || cat == null || !isCat(cat.getName())) {
+            return null;
+        }
+        WorldPoint its = cat.getWorldLocation();
+        return its != null && its.getPlane() == at.getPlane() && its.distanceTo(at) <= BESIDE && cat.isReachable()
+                ? cat : null;
+    }
+
+    private static boolean with(CatCarePlan.Do what) {
+        Rs2NpcModel cat = beside();
+        if (cat == null) {
+            return false; // it ran off again since we decided
         }
         switch (what) {
             case PICK_UP:
@@ -190,7 +205,7 @@ public final class CatCare {
     }
 
     private static boolean playWithWool(Rs2NpcModel cat) {
-        if (use(ItemID.BALL_OF_WOOL, cat) && sleepUntil(Rs2Dialogue::isInDialogue, 3_600)) {
+        if (use(ItemID.BALL_OF_WOOL, cat) && sleepUntil(Rs2Dialogue::isInDialogue, PLAYTIME_MS)) {
             wool = true;
             sincePlayed = 0;
             return finishTalk();
