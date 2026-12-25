@@ -805,6 +805,45 @@ public abstract class Rs2Tile implements Tile {
         return false;
     }
 
+    /**
+     * The tiles an object can be used from: beside it, free to stand on, and with no wall in between. Whether the
+     * player can get to them is another question. Empty when the object has none, like a boat on open water.
+     */
+    public static List<WorldPoint> getTilesToUseFrom(GameObject gameObject) {
+        if (gameObject == null) return Collections.emptyList();
+        return Microbot.getClientThread().runOnClientThreadOptional(() -> {
+            final WorldView wv = Microbot.getClient().getTopLevelWorldView();
+            final int[][] flags = getFlagsInternal();
+            final Point min = gameObject.getSceneMinLocation();
+            final Point max = gameObject.getSceneMaxLocation();
+            final List<WorldPoint> tiles = new ArrayList<>();
+            if (wv == null || flags == null || min == null || max == null || gameObject.getPlane() != wv.getPlane()) {
+                return tiles;
+            }
+            for (int[] tile : sidesToUseFrom(flags, min.getX(), min.getY(), max.getX(), max.getY())) {
+                tiles.add(WorldPoint.fromScene(wv, tile[0], tile[1], wv.getPlane()));
+            }
+            return tiles;
+        }).orElse(Collections.emptyList());
+    }
+
+    static List<int[]> sidesToUseFrom(int[][] flags, int minX, int minY, int maxX, int maxY) {
+        final List<int[]> tiles = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int[] side : CARDINAL_SIDES) {
+                    int nx = x + side[0];
+                    int ny = y + side[1];
+                    if (nx >= minX && nx <= maxX && ny >= minY && ny <= maxY) continue;
+                    if (!isWithinBounds(x, y) || !isWithinBounds(nx, ny)) continue;
+                    if ((flags[nx][ny] & CollisionDataFlag.BLOCK_MOVEMENT_FULL) != 0) continue;
+                    if ((flags[nx][ny] & side[2]) == 0 && (flags[x][y] & side[3]) == 0) tiles.add(new int[]{nx, ny});
+                }
+            }
+        }
+        return tiles;
+    }
+
     private static boolean isBehindWallFace(int wallOrientation, int dx, int dy) {
         for (int[] edge : WALL_EDGES) {
             if ((wallOrientation & edge[0]) != 0 && edge[1] == -dx && edge[2] == -dy) return true;

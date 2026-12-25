@@ -31,4 +31,14 @@ public class QuestScriptWrongSideTest
 		script.isWrongSide(1L, new WorldPoint(3084, 3362, 0));
 		assertFalse(script.isWrongSide(2L, new WorldPoint(3084, 3362, 0)));
 	}
+
+	@Test
+	public void goesAllTheWayWhenItIsCloseButOutOfReach()
+	{
+		WorldPoint inside = new WorldPoint(3010, 3207, 0);
+
+		org.junit.Assert.assertEquals(0, QuestScript.stopWithin(true, new WorldPoint(3008, 3207, 0), inside));
+		org.junit.Assert.assertEquals(3, QuestScript.stopWithin(true, new WorldPoint(3016, 3229, 0), inside));
+		org.junit.Assert.assertEquals(3, QuestScript.stopWithin(false, new WorldPoint(3008, 3207, 0), inside));
+	}
 }

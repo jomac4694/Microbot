@@ -2276,8 +2276,11 @@ public class QuestScript extends Script {
         // with it. The object's own tile is never the question (a boat on water or a door in a wall is never
         // walkable), and a closed door or a wall between us still makes it unreachable, so the walker gets us
         // to the right side before we interact.
-        if (step.getDefinedPoint().getWorldPoint() != null && Rs2Player.getWorldLocation().distanceTo2D(step.getDefinedPoint().getWorldPoint()) > 1
-                && (object == null || !isInteractableFromReachableTile(step, object))) {
+        // One tile away can still be the wrong side of a wall (Pirate's Treasure: outside the shop's back room).
+        boolean canUse = object != null && isInteractableFromReachableTile(step, object);
+        List<WorldPoint> useFrom = object == null || canUse ? List.of() : tilesToUseFrom(step, object);
+        if (step.getDefinedPoint().getWorldPoint() != null && !canUse
+                && (!useFrom.isEmpty() || Rs2Player.getWorldLocation().distanceTo2D(step.getDefinedPoint().getWorldPoint()) > 1)) {
             if (finishedByLastClick(step)) {
                 return false;
             }
@@ -2286,6 +2289,8 @@ public class QuestScript extends Script {
             if (stepLocation == null)
                 return false;
             int radius = 0;
+            WorldPoint here = Rs2Player.getWorldLocation();
+            targetTile = useFrom.stream().min(Comparator.comparing(x -> x.distanceTo(here))).orElse(null);
             while (targetTile == null) {
                 if (mainScheduledFuture.isCancelled())
                     break;
@@ -2299,7 +2304,7 @@ public class QuestScript extends Script {
                     targetTile = stepLocation;
             }
 
-            WalkerState walkState = Rs2Walker.walkWithState(targetTile, 3);
+            WalkerState walkState = Rs2Walker.walkWithState(targetTile, stopWithin(!useFrom.isEmpty(), here, targetTile));
 
             var activeRoute = Rs2PathApi.getActiveRouteStatus();
             if (activeRoute.isPresent()) {
@@ -2375,6 +2380,20 @@ public class QuestScript extends Script {
 		}
 		return -1;
 	}
+
+    /** Close by and still out of reach means something is in between, so near is not good enough: go all the way. */
+    static int stopWithin(boolean knowsWhereToStand, WorldPoint player, WorldPoint tile) {
+        return knowsWhereToStand && player != null && player.distanceTo(tile) <= 6 ? 0 : 3;
+    }
+
+    private static List<WorldPoint> tilesToUseFrom(ObjectStep step, Rs2TileObjectModel object) {
+        return step.getObjects().stream()
+                .filter(x -> x instanceof GameObject && x.getHash() == object.getHash())
+                .map(GameObject.class::cast)
+                .findFirst()
+                .map(Rs2Tile::getTilesToUseFrom)
+                .orElse(List.of());
+    }
 
     private static boolean isInteractableFromReachableTile(ObjectStep step, Rs2TileObjectModel object) {
         if (object.getTileObjectType() != TileObjectType.GAME) {

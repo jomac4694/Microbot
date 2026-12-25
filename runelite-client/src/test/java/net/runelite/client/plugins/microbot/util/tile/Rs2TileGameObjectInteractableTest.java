@@ -112,4 +112,19 @@ public class Rs2TileGameObjectInteractableTest {
     public void footprintOutsideTheSceneIsNotInteractable() {
         assertFalse(interactable(openField(), 10, 10, SIZE, 50, SIZE + 1, 51));
     }
+
+    /** Seen live at Wydin's shop: the crate's west side is the street outside, behind the shop's wall. */
+    @Test
+    public void sidesToUseFromLeavesOutTheFarSideOfAWall() {
+        int[][] flags = new int[104][104];
+        flags[50][50] = net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_FULL;
+        flags[49][50] |= net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_EAST;
+        flags[50][51] |= net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_FULL;
+
+        java.util.List<String> sides = new java.util.ArrayList<>();
+        for (int[] side : Rs2Tile.sidesToUseFrom(flags, 50, 50, 50, 50)) {
+            sides.add(side[0] + "," + side[1]);
+        }
+        org.junit.Assert.assertEquals(java.util.Arrays.asList("51,50", "50,49"), sides);
+    }
 }
