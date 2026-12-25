@@ -681,6 +681,27 @@ public class Rs2WalkerUnitTest {
                 Rs2WalkerTransports.adjacentSamePlaneTransportSuppressionPoints(puzzleDoor, null));
     }
 
+    /** Seen live: a click on the west door left the player in the room to the south, three tiles away. */
+    @Test
+    public void walkThroughDoor_isNotPassedFromTheRoomNextDoor() {
+        Transport door = new Transport(
+                new WorldPoint(3101, 9760, 0),
+                new WorldPoint(3099, 9760, 0),
+                "Draynor basement puzzle door",
+                TransportType.TRANSPORT,
+                false,
+                "Open",
+                "Door",
+                140);
+
+        assertTrue(Rs2WalkerTransports.isWalkThroughDoor(door));
+        assertTrue(Rs2WalkerTransports.isBesideDoor(door, new WorldPoint(3099, 9760, 0)));
+        assertTrue(Rs2WalkerTransports.isBesideDoor(door, new WorldPoint(3101, 9760, 0)));
+        assertFalse(Rs2WalkerTransports.isBesideDoor(door, new WorldPoint(3100, 9757, 0)));
+        assertFalse(Rs2WalkerTransports.isBesideDoor(door, new WorldPoint(3099, 9760, 1)));
+        assertFalse(Rs2WalkerTransports.isBesideDoor(door, null));
+    }
+
     @Test
     public void shortTransportSuppression_ignoresLongTransports() {
         Transport ladder = new Transport(

@@ -151,6 +151,10 @@ public class QuestScript extends Script {
     private long optionPressedAt = 0;
     private static final long MARKED_OPTION_CLICK_AFTER_MS = 1_500L;
     private static final long MARKED_OPTION_GAP_MS = 1_200L;
+    private static final int STEP_CHANGE_WAIT_MS = 1_800;
+    private static final int JUST_CLICKED_MS = 8_000;
+    private QuestStep lastClickedStep;
+    private long lastClickedAt = 0;
     private static final int WRONG_SIDE_ARRIVALS = 3;
     private static final int WRONG_SIDE_WALK_LIMIT_MS = 45_000;
     private long wrongSideObject = 0;
@@ -2155,6 +2159,31 @@ public class QuestScript extends Script {
 
 
     /**
+     * Using an object can carry the player away from it (a lever that opens a wall, a ladder) a game tick or two
+     * before the quest moves on. Walking back to the object in that gap would undo it, so see first whether the
+     * quest moves on. Costs nothing unless we are about to walk back to what we have only just used.
+     */
+    private boolean finishedByLastClick(ObjectStep step) {
+        boolean justClicked = isJustClicked(step, System.currentTimeMillis());
+        lastClickedStep = null;
+        return justClicked && sleepUntil(() -> activeStep() != step, STEP_CHANGE_WAIT_MS);
+    }
+
+    boolean isJustClicked(QuestStep step, long now) {
+        return step != null && step == lastClickedStep && now - lastClickedAt <= JUST_CLICKED_MS;
+    }
+
+    void noteClicked(QuestStep step, long now) {
+        lastClickedStep = step;
+        lastClickedAt = now;
+    }
+
+    private QuestStep activeStep() {
+        var quest = getQuestHelperPlugin().getSelectedQuest();
+        return quest == null || quest.getCurrentStep() == null ? null : quest.getCurrentStep().getActiveStep();
+    }
+
+    /**
      * True once the walk to an object has ended on the same tile three times while the object can still not be
      * used from there: something like a fence, which can be seen over but not reached over, is in between.
      */
@@ -2248,6 +2277,9 @@ public class QuestScript extends Script {
         // to the right side before we interact.
         if (step.getDefinedPoint().getWorldPoint() != null && Rs2Player.getWorldLocation().distanceTo2D(step.getDefinedPoint().getWorldPoint()) > 1
                 && (object == null || !isInteractableFromReachableTile(step, object))) {
+            if (finishedByLastClick(step)) {
+                return false;
+            }
             WorldPoint targetTile = null;
             WorldPoint stepLocation = object == null ? step.getDefinedPoint().getWorldPoint() : currentStepObjectLocation(step, object);
             if (stepLocation == null)
@@ -2299,6 +2331,7 @@ public class QuestScript extends Script {
             sleep(100);
             sleepUntil(() -> !Rs2Player.isMoving() && !Rs2Player.isAnimating());
             objectsHandeled.add(object.getHash());
+            noteClicked(step, System.currentTimeMillis());
         } else if (object != null) {
             WorldPoint objectLocation = currentStepObjectLocation(step, object);
             if (objectLocation != null)

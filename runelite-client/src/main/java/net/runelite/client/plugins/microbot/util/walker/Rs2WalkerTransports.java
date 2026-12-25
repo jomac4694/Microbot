@@ -1038,6 +1038,18 @@ final class Rs2WalkerTransports {
                                     compactWorldPoint(destWait),
                                     compactWorldPoint(afterInteraction));
                         }
+                        if (landedAfterObject && isWalkThroughDoor(transport)) {
+                            sleepUntil(() -> !Rs2Player.isMoving(), 2_000);
+                            WorldPoint settled = Rs2Player.getWorldLocation();
+                            if (!isBesideDoor(transport, settled)) {
+                                // Being near the destination says nothing about which side of a wall we are on.
+                                // The planned route starts from the wrong place now, so plan it again from here.
+                                WebWalkLog.spInfo("door_landing_elsewhere | dest={} at={} replanning",
+                                        compactWorldPoint(destWait), compactWorldPoint(settled));
+                                recalculatePath();
+                                return false;
+                            }
+                        }
                         if (landedAfterObject) {
                             markShortSamePlaneTransportHandled(transport, object);
                             return finishHandledTransport(transport);
@@ -1635,6 +1647,21 @@ final class Rs2WalkerTransports {
             points.add(tileObject.getWorldLocation());
         }
         return points;
+    }
+
+    /** A door or gate whose catalog row leads from the tile on one side to the tile on the other side. */
+    static boolean isWalkThroughDoor(Transport transport) {
+        return isShortSamePlaneTransport(transport)
+                && !isAdjacentSamePlaneTransport(transport)
+                && transport.getType() == TransportType.TRANSPORT;
+    }
+
+    /** Next to either side: some doors carry the player through, others only open. */
+    static boolean isBesideDoor(Transport transport, WorldPoint player) {
+        return player != null
+                && player.getPlane() == transport.getDestination().getPlane()
+                && (player.distanceTo2D(transport.getDestination()) <= 1
+                || player.distanceTo2D(transport.getOrigin()) <= 1);
     }
 
     static boolean isShortSamePlaneTransport(Transport transport) {
