@@ -48,6 +48,15 @@ public class QuestScriptDefinedPointItemUseTest
 	}
 
 	@Test
+	public void anErrorDoesNotEndTheLoop()
+	{
+		new QuestScript().runTracked(() ->
+		{
+			throw new StackOverflowError();
+		});
+	}
+
+	@Test
 	public void walkStatusNamesTheItem()
 	{
 		assertEquals("Quest helper: walking to the step location to use Zadimus corpse",

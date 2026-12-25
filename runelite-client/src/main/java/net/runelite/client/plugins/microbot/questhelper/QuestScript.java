@@ -422,11 +422,7 @@ public class QuestScript extends Script {
                 }
 
             } catch (Exception ex) {
-                if (!String.valueOf(ex).equals(lastError)) { // a step that fails does so on every loop
-                    lastError = String.valueOf(ex);
-                    Microbot.log("Quest helper error: " + lastError, Level.WARN);
-                }
-                ex.printStackTrace(System.out);
+                noteError(ex);
             }
         };
         mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> runTracked(iteration), 0, Rs2Random.between(150, 300), TimeUnit.MILLISECONDS);
@@ -524,6 +520,14 @@ public class QuestScript extends Script {
 
     private String lastError;
 
+    private void noteError(Throwable error) {
+        if (!String.valueOf(error).equals(lastError)) { // a step that fails does so on every loop
+            lastError = String.valueOf(error);
+            Microbot.log("Quest helper error: " + lastError, Level.WARN);
+        }
+        error.printStackTrace(System.out);
+    }
+
     private void resetUnhandledOptionDismissals() {
         unhandledOptionDismissals = 0;
         unhandledOptionHeld = false;
@@ -614,6 +618,9 @@ public class QuestScript extends Script {
         iterationThread.set(current);
         try {
             iteration.run();
+        } catch (Throwable error) {
+            // Anything thrown from here would end the scheduled loop for good, without a word.
+            noteError(error);
         } finally {
             iterationThread.compareAndSet(current, null);
         }
