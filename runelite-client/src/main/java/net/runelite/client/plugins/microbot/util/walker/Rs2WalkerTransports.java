@@ -197,14 +197,33 @@ final class Rs2WalkerTransports {
         return true;
     }
 
+    /**
+     * Femi stops everyone who comes to the Tree Gnome Stronghold's gate for the first time. Helping her with her
+     * boxes is free, and saves 1,000 coins in The Grand Tree.
+     */
+    private static final String HELP_FEMI = "Okay then.";
+    private static final String REFUSE_FEMI = "Sorry, I'm a bit busy.";
+
+    private static boolean femiAsks() {
+        return Rs2Dialogue.hasDialogueOption(REFUSE_FEMI, true) && Rs2Dialogue.hasDialogueOption(HELP_FEMI, true);
+    }
+
+    private static void readOn() {
+        if (femiAsks()) {
+            Rs2Dialogue.clickOption(HELP_FEMI, true);
+        } else {
+            Rs2Dialogue.clickContinue();
+        }
+    }
+
     private static void waitForSamePlaneTransportStart(Transport transport, WorldPoint before) {
         WorldPoint dest = transport.getDestination();
         boolean landsFar = dest != null && before != null && before.distanceTo2D(dest) > OFFSET;
         boolean started = sleepUntilTrue(() -> Rs2Player.isMoving()
                 || (landsFar && isPlayerWithinChebyshevInclusive(dest, OFFSET))
-                || Rs2Dialogue.hasContinue()
+                || Rs2Dialogue.hasContinue() || femiAsks()
                 || isCwsWarningVisible(), 100, 5000);
-        if (readOnThenCross(Rs2Dialogue::hasContinue, Rs2Dialogue::clickContinue,
+        if (readOnThenCross(() -> Rs2Dialogue.hasContinue() || femiAsks(), Rs2WalkerTransports::readOn,
                 () -> Objects.equals(Rs2Player.getWorldLocation(), dest),
                 Rs2WalkerTransports::nextTick, MESSAGE_CROSSING_TICKS)) {
             WebWalkLog.spInfo("transport_message_read | dest={} at={}",
