@@ -170,12 +170,47 @@ final class Rs2WalkerTransports {
         return location != null && location.getY() < 6400;
     }
 
+    /** Long enough to read a few messages and then climb; most obstacles take two or three ticks. */
+    private static final int MESSAGE_CROSSING_TICKS = 12;
+
+    private static void nextTick() {
+        sleepTickJitter(1);
+    }
+
+    /**
+     * Some obstacles show a message first, and only cross once it is clicked away (Tree Gnome Village: the crumbled
+     * wall). Clicking the obstacle again closes the message and starts over, so the walker would never get across.
+     *
+     * @return whether there was a message to read
+     */
+    static boolean readOnThenCross(BooleanSupplier message, Runnable readOn, BooleanSupplier crossed,
+                                   Runnable tick, int ticks) {
+        if (!message.getAsBoolean()) {
+            return false;
+        }
+        for (int i = 0; i < ticks && !crossed.getAsBoolean(); i++) {
+            if (message.getAsBoolean()) {
+                readOn.run();
+            }
+            tick.run();
+        }
+        return true;
+    }
+
     private static void waitForSamePlaneTransportStart(Transport transport, WorldPoint before) {
         WorldPoint dest = transport.getDestination();
         boolean landsFar = dest != null && before != null && before.distanceTo2D(dest) > OFFSET;
         boolean started = sleepUntilTrue(() -> Rs2Player.isMoving()
                 || (landsFar && isPlayerWithinChebyshevInclusive(dest, OFFSET))
+                || Rs2Dialogue.hasContinue()
                 || isCwsWarningVisible(), 100, 5000);
+        if (readOnThenCross(Rs2Dialogue::hasContinue, Rs2Dialogue::clickContinue,
+                () -> Objects.equals(Rs2Player.getWorldLocation(), dest),
+                Rs2WalkerTransports::nextTick, MESSAGE_CROSSING_TICKS)) {
+            WebWalkLog.spInfo("transport_message_read | dest={} at={}",
+                    compactWorldPoint(dest), compactWorldPoint(Rs2Player.getWorldLocation()));
+            return;
+        }
         if (started && Rs2Player.isMoving()) {
             sleepUntil(() -> !Rs2Player.isMoving());
             if (landsFar) {

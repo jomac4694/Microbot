@@ -161,6 +161,7 @@ public class QuestScript extends Script {
     private static final int WRONG_SIDE_ARRIVALS = 3;
     private static final int WRONG_SIDE_WALK_LIMIT_MS = 45_000;
     private long wrongSideObject = 0;
+    private static final long NPC_KEY = Long.MIN_VALUE;  // keeps people apart from objects
     private WorldPoint wrongSideTile;
     private int wrongSideArrivals = 0;
     private String markedOption;
@@ -2140,9 +2141,9 @@ public class QuestScript extends Script {
                 sleepUntil(Rs2Dialogue::isInDialogue);
             }
         } else if (npc != null && npc.getLocalLocation() != null && !Rs2Camera.isTileOnScreen(npc.getLocalLocation())) {
-            Rs2Walker.walkTo(npc.getWorldLocation(), 2);
+            walkToNpc(step, npc, 2);
         } else if (npc != null && (!npc.hasLineOfSight() || !Rs2Walker.canReach(npc.getWorldLocation()))) {
-            Rs2Walker.walkTo(npc.getWorldLocation(), 1);
+            walkToNpc(step, npc, 1);
         } else {
             WorldPoint stepPoint = stepWorldPoint(step);
             if (stepPoint == null) {
@@ -2350,7 +2351,7 @@ public class QuestScript extends Script {
                 if (endpoint.isPresent()
                         && endpoint.get().distanceTo(step.getDefinedPoint().getWorldPoint()) <= 1)
                     return false;
-            } else if (walkState == WalkerState.ARRIVED && object != null
+            } else if ((walkState == WalkerState.ARRIVED || walkState == WalkerState.UNREACHABLE) && object != null
                     && isWrongSide(object.getHash(), Rs2Player.getWorldLocation())) {
                 clickFromWrongSide(step, object, itemId);
                 return true;
@@ -2445,6 +2446,23 @@ public class QuestScript extends Script {
     /** Close by and still out of reach means something is in between, so near is not good enough: go all the way. */
     static int stopWithin(boolean knowsWhereToStand, WorldPoint player, WorldPoint tile) {
         return knowsWhereToStand && player != null && player.distanceTo(tile) <= 6 ? 0 : 3;
+    }
+
+    /** Walks up to someone. When that keeps ending on the same tile without a way to them, lets the game find one. */
+    private void walkToNpc(NpcStep step, Rs2NpcModel npc, int distance) {
+        WalkerState walked = Rs2Walker.walkWithState(npc.getWorldLocation(), distance);
+        if ((walked == WalkerState.ARRIVED || walked == WalkerState.UNREACHABLE) && !isIterationCancelled()
+                && isWrongSide(NPC_KEY + npc.getIndex(), Rs2Player.getWorldLocation())) {
+            wrongSideArrivals = 0;
+            if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())) {
+                return;
+            }
+            Microbot.log("Quest helper: something is in the way, letting the game find a way round");
+            Rs2Walker.clearWalkingRoute("quest-helper:npc-step-wrong-side");
+            npc.click(chooseCorrectNPCOption(step, npc));
+            sleepUntil(Rs2Player::isMoving, 1_000);
+            sleepUntil(() -> !Rs2Player.isMoving() || Rs2Dialogue.isInDialogue(), WRONG_SIDE_WALK_LIMIT_MS);
+        }
     }
 
     /** Where {@link #standBeside} last had to search, and what it found: it is asked again on every loop. */

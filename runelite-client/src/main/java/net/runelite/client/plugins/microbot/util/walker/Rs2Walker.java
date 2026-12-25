@@ -47,6 +47,7 @@ import net.runelite.client.plugins.microbot.util.leaguetransport.Rs2LeaguesTrans
 import net.runelite.client.plugins.microbot.util.leaguetransport.SeasonalTransportHandler;
 import net.runelite.client.plugins.microbot.util.leaguetransport.SeasonalTransportHandlers;
 import net.runelite.client.plugins.microbot.util.logging.Rs2LogRateLimit;
+import java.util.stream.Stream;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -6356,6 +6357,16 @@ public class Rs2Walker {
         }
         WorldPoint rim = pf.getReachedSealedSubstitute();
         if (isStationarySealedRim(rim, playerLoc, target, distance)) {
+            WorldPoint side = routeState.sealedRimRetargets < MAX_SEALED_RIM_RETARGETS
+                    ? findOtherSide(target, playerLoc) : null;
+            if (side != null) {
+                routeState.sealedRimRetargets++;
+                WebWalkLog.spInfo("sealed_target_other_side | goal={} from={} side={} — the nearest tile is walled off, going round",
+                        target, playerLoc, side);
+                setTarget(side);
+                recalculatePath();
+                return side;
+            }
             WebWalkLog.spInfo("sealed_target_retarget_skipped | goal={} rim={} — rim is the player tile, goal beyond finish distance",
                     target, rim);
             return null;
@@ -6386,6 +6397,39 @@ public class Rs2Walker {
         setTarget(nearest);
         recalculatePath();
         return nearest;
+    }
+
+    /**
+     * The nearest tile to something behind bars, a counter or a wall can be on the wrong side of it (Tree Gnome
+     * Village: behind the back wall of the second tracker's cell). Looks for a side it can be used from, also when
+     * that is a long way round through a door.
+     */
+    private static WorldPoint findOtherSide(WorldPoint target, WorldPoint playerLoc) {
+        return otherSide(target, playerLoc,
+                tile -> Microbot.getClientThread().runOnClientThreadOptional(() -> {
+                    WorldView wv = Microbot.getClient().getTopLevelWorldView();
+                    return wv != null && tile.toWorldArea().hasLineOfSightTo(wv, target);
+                }).orElse(false),
+                tile -> {
+                    try {
+                        return Rs2PathApi.plan(Rs2RouteRequest.to(playerLoc, tile).withRefreshTarget(tile))
+                                .getEndpoint().filter(tile::equals).isPresent();
+                    } catch (RuntimeException e) {
+                        return false;
+                    }
+                });
+    }
+
+    /** Beside it with a clear view, else across a counter, else beside it anyway. Null when there is no such tile. */
+    static WorldPoint otherSide(WorldPoint target, WorldPoint playerLoc,
+                                Predicate<WorldPoint> sees, Predicate<WorldPoint> reachable) {
+        List<WorldPoint> beside = List.of(target.dy(-1), target.dy(1), target.dx(-1), target.dx(1));
+        List<WorldPoint> across = List.of(target.dy(-2), target.dy(2), target.dx(-2), target.dx(2));
+        Predicate<WorldPoint> elsewhere = tile -> !tile.equals(playerLoc);
+        return Stream.of(beside.stream().filter(sees), across.stream().filter(sees), beside.stream())
+                .flatMap(tiles -> tiles)
+                .filter(elsewhere.and(reachable))
+                .findFirst().orElse(null);
     }
 
     static boolean isStationarySealedRim(WorldPoint rim, WorldPoint playerLoc, WorldPoint target, int distance) {
