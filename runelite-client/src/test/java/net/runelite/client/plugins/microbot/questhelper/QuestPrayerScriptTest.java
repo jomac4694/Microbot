@@ -51,6 +51,17 @@ public class QuestPrayerScriptTest {
     }
 
     @Test
+    public void protectsFromTheMonksMagicButFromTheGuardiansBite() {
+        check(true, Quest.PRIEST_IN_PERIL, "Kill a Monk of Zamorak (level 30) for a golden key.", 3409, 3488);
+        check(false, Quest.PRIEST_IN_PERIL, "Kill a Monk of Zamorak (level 30) for a golden key.", 3390, 3488);
+        int quest = Quest.PRIEST_IN_PERIL.getId();
+        org.junit.Assert.assertEquals(net.runelite.client.plugins.microbot.util.prayer.Rs2PrayerEnum.PROTECT_MAGIC,
+                QuestPrayerScript.prayerFor(quest, new WorldPoint(3409, 3488, 0)));
+        org.junit.Assert.assertEquals(net.runelite.client.plugins.microbot.util.prayer.Rs2PrayerEnum.PROTECT_MELEE,
+                QuestPrayerScript.prayerFor(quest, new WorldPoint(3405, 9901, 0)));
+    }
+
+    @Test
     public void copesWithNoPosition() {
         assertFalse(QuestPrayerScript.isDangerous(Quest.WATERFALL_QUEST.getId(), "", null));
     }

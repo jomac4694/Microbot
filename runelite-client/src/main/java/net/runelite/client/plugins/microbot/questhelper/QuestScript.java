@@ -2200,9 +2200,7 @@ public class QuestScript extends Script {
                 if (walkToSafeSpot(step, npc)) {
                     return true;
                 }
-                if (!Rs2Combat.inCombat() && !npc.click("Attack")) {
-                    npc.click("Fight");
-                }
+                hitBackFirst(npc);
                 return true;
             }
 
@@ -2280,6 +2278,20 @@ public class QuestScript extends Script {
     }
 
     private static final int NAMED_NPC_DISTANCE = 8;
+
+    /** Outside multi-combat the game refuses a new fight while something else attacks, so that comes first. */
+    private static void hitBackFirst(Rs2NpcModel npc) {
+        Rs2NpcModel attacker = npc.isAttackingPlayer() || Rs2Player.isInMulti() ? null
+                : Microbot.getRs2NpcCache().query().within(NAMED_NPC_DISTANCE).toList().stream()
+                .filter(Rs2NpcModel::isAttackingPlayer).findFirst().orElse(null);
+        if (attacker != null) {
+            if (!Rs2Combat.inCombat()) {
+                attacker.click("Attack");
+            }
+        } else if (!Rs2Combat.inCombat() && !npc.click("Attack")) {
+            npc.click("Fight");
+        }
+    }
 
     static boolean isNamedIn(List<String> text, String name) {
         String step = text == null ? "" : String.join(" ", text);

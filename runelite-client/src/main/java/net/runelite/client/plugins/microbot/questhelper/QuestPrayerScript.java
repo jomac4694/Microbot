@@ -17,7 +17,7 @@ import net.runelite.client.plugins.microbot.util.prayer.Rs2Prayer;
 import net.runelite.client.plugins.microbot.util.prayer.Rs2PrayerEnum;
 
 /**
- * Protect from Melee while Quest Helper plays: in dungeons whose monsters hit too hard, just before known fights,
+ * Protect from Melee (from Magic where that hurts more) while Quest Helper plays: in dungeons whose monsters hit too hard, just before known fights,
  * and for a while after a monster hurt the player. It runs beside {@link QuestScript}, which can be busy walking.
  */
 @Slf4j
@@ -36,7 +36,8 @@ public class QuestPrayerScript extends Script {
     private static final Pattern CALM = Pattern.compile("pillars|chalice", Pattern.CASE_INSENSITIVE);
 
     private static final Map<Quest, List<Fight>> FIGHTS = Map.of(
-            Quest.PRIEST_IN_PERIL, List.of(new Fight("temple guardian", new WorldPoint(3405, 9901, 0), 10)),
+            Quest.PRIEST_IN_PERIL, List.of(new Fight("temple guardian", new WorldPoint(3405, 9901, 0), 10),
+                    new Fight("monk of zamorak", new WorldPoint(3412, 3488, 0), 9)),
             // Black Knights attack on the way in and inside, on every floor
             Quest.BLACK_KNIGHTS_FORTRESS, List.of(new Fight("", new WorldPoint(3020, 3514, 0), 18)),
             Quest.WITCHS_HOUSE, List.of(new Fight("kill all four|attempt to pick up the ball", null, 0)),
@@ -50,23 +51,24 @@ public class QuestPrayerScript extends Script {
 
     private int lastHealth = Integer.MAX_VALUE;
     private long lastHit = -AFTER_A_HIT_MS;
-    private boolean praying;
+    private Rs2PrayerEnum praying;
 
     public boolean run(QuestHelperConfig config, QuestHelperPlugin plugin) {
         mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> {
             try {
                 if (!Microbot.isLoggedIn()) {
                     lastHealth = Integer.MAX_VALUE;
-                    praying = false; // logging out ends it
+                    praying = null; // logging out ends it
                     return;
                 }
-                if (!config.startStopQuestHelper() && !praying) {
+                if (!config.startStopQuestHelper() && praying == null) {
                     lastHealth = Integer.MAX_VALUE;
                     return;
                 }
                 if (!super.run()) return;
                 QuestHelper quest = plugin.getSelectedQuest();
-                protect(config.startStopQuestHelper() && quest != null && isNeeded(quest));
+                boolean needed = config.startStopQuestHelper() && quest != null && isNeeded(quest);
+                protect(needed ? prayerFor(quest.getQuest().getId(), Rs2Player.getWorldLocation()) : null);
             } catch (Exception ex) {
                 log.warn("Quest prayer check failed", ex);
             }
@@ -79,7 +81,13 @@ public class QuestPrayerScript extends Script {
         if (mainScheduledFuture != null) {
             mainScheduledFuture.cancel(true);
         }
-        praying = false;
+        praying = null;
+    }
+
+    /** The monks in Priest in Peril's temple hit up to 10 with magic and 3 without. Its guardian, below, only bites. */
+    static Rs2PrayerEnum prayerFor(int questId, WorldPoint at) {
+        return questId == Quest.PRIEST_IN_PERIL.getId() && at != null && at.getY() < 6400
+                ? Rs2PrayerEnum.PROTECT_MAGIC : Rs2PrayerEnum.PROTECT_MELEE;
     }
 
     private boolean isNeeded(QuestHelper quest) {
@@ -101,16 +109,18 @@ public class QuestPrayerScript extends Script {
                 .anyMatch(npc -> npc.isAttackingPlayer());
     }
 
-    private void protect(boolean wanted) {
-        if ((!wanted && !praying) || Rs2Player.getRealSkillLevel(Skill.PRAYER) < LEVEL) {
+    private void protect(Rs2PrayerEnum wanted) {
+        if ((wanted == null && praying == null) || Rs2Player.getRealSkillLevel(Skill.PRAYER) < LEVEL) {
             return;
         }
-        if (wanted && Rs2Player.getBoostedSkillLevel(Skill.PRAYER) < DRINK_BELOW
+        if (wanted != null && Rs2Player.getBoostedSkillLevel(Skill.PRAYER) < DRINK_BELOW
                 && Rs2Player.drinkPrayerPotionAt(DRINK_BELOW - 1)) {
             sleepUntil(() -> Rs2Player.getBoostedSkillLevel(Skill.PRAYER) >= DRINK_BELOW, 1_800);
         }
-        if (Rs2Prayer.isPrayerActive(Rs2PrayerEnum.PROTECT_MELEE) != wanted) {
-            Rs2Prayer.toggle(Rs2PrayerEnum.PROTECT_MELEE, wanted);
+        // Switching one on switches the other off
+        Rs2PrayerEnum prayer = wanted != null ? wanted : praying;
+        if (Rs2Prayer.isPrayerActive(prayer) != (wanted != null)) {
+            Rs2Prayer.toggle(prayer, wanted != null);
         }
         praying = wanted;
     }
