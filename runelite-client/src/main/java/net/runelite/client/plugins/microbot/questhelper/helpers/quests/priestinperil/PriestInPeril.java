@@ -243,6 +243,7 @@ public class PriestInPeril extends BasicQuestHelper
 	{
 		talkToRoald = new NpcStep(this, NpcID.KING_ROALD, new WorldPoint(3222, 3473, 0), "Speak to King Roald in Varrock Castle.");
 		talkToRoald.addDialogStep("I'm looking for a quest!");
+		talkToRoald.addDialogStep("Yes, I think I've heard of it.");
 		talkToRoald.addDialogStep("Yes.");
 		goToTemple = new ObjectStep(this, ObjectID.PRIESTPERILTEMPLEDOORR, new WorldPoint(3408, 3488, 0),
 			"Go to the temple east of Varrock by the river and click on the large door.", weaponAndArmour);
@@ -256,6 +257,7 @@ public class PriestInPeril extends BasicQuestHelper
 			"Climb back up the ladder and return to King Roald.");
 		returnToKingRoald = new NpcStep(this, NpcID.KING_ROALD, new WorldPoint(3222, 3473, 0),
 			"Return to King Roald.");
+		returnToKingRoald.addDialogStep("About that job I'm doing...");
 		returnToKingRoald.addSubSteps(climbUpAfterKillingDog);
 
 		returnToTemple = new ObjectStep(this, ObjectID.PRIESTPERILTEMPLEDOORR, new WorldPoint(3408, 3488, 0),
@@ -265,7 +267,7 @@ public class PriestInPeril extends BasicQuestHelper
 		goUpToFloorOneTemple = new ObjectStep(this, ObjectID.SPIRALSTAIRS, new WorldPoint(3418, 3493, 0), "Go upstairs.");
 		goUpToFloorTwoTemple = new ObjectStep(this, ObjectID.LADDER, new WorldPoint(3410, 3485, 1), "Climb up the ladder.");
 		talkToDrezel = new NpcStep(this, NpcID.PRIESTPERILTRAPPEDMONK_VIS, new WorldPoint(3418, 3489, 2), "Talk to Drezel on the top floor of the temple.");
-		talkToDrezel.addDialogSteps("So, what now?", "Yes, of course.");
+		talkToDrezel.addDialogSteps("What do we do?", "So, what now?", "Yes, of course.");
 		talkToDrezel.addSubSteps(goUpToFloorOneTemple, goUpToFloorTwoTemple);
 
 		fillBucket = new ObjectStep(this, ObjectID.PRIESTPERIL_WELL, new WorldPoint(3423, 9890, 0), "Use the bucket on the well in the central room.", bucketHighlighted);
