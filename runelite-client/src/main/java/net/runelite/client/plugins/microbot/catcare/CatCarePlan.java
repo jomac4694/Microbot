@@ -45,6 +45,11 @@ final class CatCarePlan {
     private CatCarePlan() {
     }
 
+    /** Longer after every failure in a row, so that it never keeps trying the same thing. */
+    static long pause(int failures) {
+        return failures == 0 ? 0 : 15_000L << Math.min(failures - 1, 3);
+    }
+
     static Do next(View v) {
         if (v.danger || v.window) {
             return Do.NOTHING;

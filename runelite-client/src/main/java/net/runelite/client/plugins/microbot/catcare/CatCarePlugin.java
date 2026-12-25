@@ -29,6 +29,10 @@ public class CatCarePlugin extends Plugin {
     private CatCareConfig config;
     @Inject
     private CatCareScript script;
+    @Inject
+    private ConfigManager configManager;
+    private String account;
+    private String saved;
 
     @Provides
     CatCareConfig provideConfig(ConfigManager configManager) {
@@ -38,6 +42,7 @@ public class CatCarePlugin extends Plugin {
     @Override
     protected void startUp() {
         CatCare.switchOn(true);
+        account = null;
         Microbot.getBlockingEventManager().add(script);
         script.run(config);
     }
@@ -51,7 +56,17 @@ public class CatCarePlugin extends Plugin {
 
     @Subscribe
     public void onGameTick(GameTick event) {
+        String now = configManager.getRSProfileKey();
+        if (now != null && !now.equals(account)) { // every account has its own kitten
+            account = now;
+            CatCare.restore(configManager.getRSProfileConfiguration(CatCareConfig.GROUP, "timers"));
+        }
         CatCare.tick(client.getFollower(), System.currentTimeMillis());
+        String timers = CatCare.timers();
+        if (account != null && client.getTickCount() % 25 == 0 && !timers.equals(saved)) {
+            saved = timers;
+            configManager.setRSProfileConfiguration(CatCareConfig.GROUP, "timers", timers);
+        }
     }
 
     @Subscribe

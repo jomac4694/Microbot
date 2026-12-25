@@ -34,7 +34,6 @@ public final class CatCare {
     private static final String STROKE = "Stroke";
     private static final String MENU = "Shoo away"; // only in the kitten's own menu. Never to be clicked!
     private static final long AFTER_DANGER_MS = 15_000;
-    private static final long RETRY_MS = 15_000;
     private static final int ATTACKER_DISTANCE = 10;
     private static final int HEALTHY = 50;
     private static final int BESIDE = 2;
@@ -49,6 +48,7 @@ public final class CatCare {
     private static volatile boolean wool;
     private static volatile long danger;
     private static volatile long tried;
+    private static volatile int failures;
     private static long ticked;
 
     private CatCare() {
@@ -60,7 +60,7 @@ public final class CatCare {
         sinceFed = CatCarePlan.FEED_AFTER;
         sincePlayed = CatCarePlan.STROKE_AFTER;
         wool = false;
-        tried = 0;
+        failures = 0;
     }
 
     /** On the client thread, every game tick. Time only counts for a kitten that follows. */
@@ -72,6 +72,25 @@ public final class CatCare {
         if (isKitten(follower)) {
             sinceFed += passed;
             sincePlayed += passed;
+        }
+    }
+
+    /** To remember across a restart of the client. */
+    static String timers() {
+        return sinceFed + "," + sincePlayed + "," + wool;
+    }
+
+    static void restore(String timers) {
+        String[] t = timers == null ? new String[0] : timers.split(",");
+        try {
+            if (t.length == 3) {
+                long fed = Long.parseLong(t[0]);
+                sincePlayed = Long.parseLong(t[1]);
+                sinceFed = fed;
+                wool = Boolean.parseBoolean(t[2]);
+            }
+        } catch (NumberFormatException e) {
+            log.warn("Cat Care: could not read when the kitten was last fed");
         }
     }
 
@@ -108,7 +127,7 @@ public final class CatCare {
         String name = follower;
         boolean inBag = on && Rs2Inventory.contains(i -> isKitten(i.getName()));
         if (!on || !Microbot.isLoggedIn() || !isCat(name) && !inBag
-                || System.currentTimeMillis() - tried < RETRY_MS) {
+                || System.currentTimeMillis() - tried < CatCarePlan.pause(failures)) {
             return CatCarePlan.Do.NOTHING;
         }
         CatCarePlan.View v = new CatCarePlan.View();
@@ -152,10 +171,9 @@ public final class CatCare {
         }
         tried = System.currentTimeMillis();
         boolean done = what == CatCarePlan.Do.SET_DOWN ? setDown() : with(what);
-        log.info("Cat Care: {} {}", what, done ? "done" : "did not work, trying again soon");
-        if (done) {
-            tried = 0;
-        }
+        failures = done ? 0 : failures + 1;
+        log.info("Cat Care: {} {}", what, done ? "done"
+                : "did not work, next try in " + CatCarePlan.pause(failures) / 1_000 + " s");
         return true;
     }
 

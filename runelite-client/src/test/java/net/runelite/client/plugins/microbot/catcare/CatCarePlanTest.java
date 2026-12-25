@@ -101,6 +101,24 @@ public class CatCarePlanTest {
 
     /** Three hours with fights and walks that come and go, and clicks that miss, by the wiki's rules. */
     @Test
+    public void waitsLongerAfterEveryFailure() {
+        assertEquals(0, CatCarePlan.pause(0));
+        assertEquals(15_000, CatCarePlan.pause(1));
+        assertEquals(30_000, CatCarePlan.pause(2));
+        assertEquals(120_000, CatCarePlan.pause(4));
+        assertEquals(120_000, CatCarePlan.pause(50));
+    }
+
+    @Test
+    public void remembersTheTimersOverARestart() {
+        CatCare.restore("1000,2000,true");
+        CatCare.restore("nonsense");
+        CatCare.restore("x,1,true");
+        assertEquals("1000,2000,true", CatCare.timers());
+        CatCare.switchOn(false);
+    }
+
+    @Test
     public void leavesItAloneOnAnotherRoofHoweverLateItIs() {
         View v = following();
         v.sinceFed = CatCarePlan.FEED_LATE;
