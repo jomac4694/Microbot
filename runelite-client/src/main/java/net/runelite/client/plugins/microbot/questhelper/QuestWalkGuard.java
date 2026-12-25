@@ -16,10 +16,13 @@ import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
 /**
  * Drops Quest Helper's walk when the quest has moved on to another step, or when a short route turned into a trip
  * across the map because a door on it would not open. {@link QuestScript} is busy until its walk ends, so without
- * this it kept walking to a slave from inside a cell, and teleported away to get there.
+ * this it kept walking to a slave from inside a cell, and teleported away to get there. Also when a scene starts: each
+ * click cut off Denath's speech and led out of the stone circle, which started the scene over again.
  */
 @Slf4j
 public class QuestWalkGuard extends Script {
+    private static final int CUTSCENE = 4606;
+
     private final Map<Set<WorldPoint>, Integer> shortest = new HashMap<>();
     private Object step;
 
@@ -32,7 +35,7 @@ public class QuestWalkGuard extends Script {
                 }
                 QuestStep now = QuestScript.activeStep(plugin.getSelectedQuest());
                 Rs2ActiveRouteStatus route = Rs2PathApi.getActiveRouteStatus();
-                String reason = reasonToDrop(now, route.isPresent(), route.getTargets(),
+                String reason = reasonToDrop(now, Microbot.getVarbitValue(CUTSCENE) > 0, route.isPresent(), route.getTargets(),
                         route.isReady() ? route.getRawPath().size() : 0);
                 if (reason != null) {
                     log.info("Dropping the walk to {}: {}", route.getTargets(), reason);
@@ -59,7 +62,7 @@ public class QuestWalkGuard extends Script {
     }
 
     /** @param tiles length of the route, or 0 while it is not known */
-    String reasonToDrop(Object now, boolean walking, Set<WorldPoint> targets, int tiles) {
+    String reasonToDrop(Object now, boolean cutscene, boolean walking, Set<WorldPoint> targets, int tiles) {
         if (now != step) {
             boolean movedOn = step != null && now != null;
             shortest.clear();
@@ -67,6 +70,9 @@ public class QuestWalkGuard extends Script {
             if (movedOn && walking) {
                 return "step-changed";
             }
+        }
+        if (walking && cutscene) {
+            return "cutscene";
         }
         if (!walking || tiles <= 0) {
             return null;

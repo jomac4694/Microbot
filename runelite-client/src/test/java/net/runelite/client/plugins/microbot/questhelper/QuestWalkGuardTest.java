@@ -13,24 +13,31 @@ public class QuestWalkGuardTest {
 
     @Test
     public void dropsTheWalkWhenTheQuestMovesOn() {
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 29));
-        assertEquals("step-changed", guard.reasonToDrop("Bend the window", true, SLAVE, 29));
-        assertNull(guard.reasonToDrop("Bend the window", true, SLAVE, 29));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 29));
+        assertEquals("step-changed", guard.reasonToDrop("Bend the window", false, true, SLAVE, 29));
+        assertNull(guard.reasonToDrop("Bend the window", false, true, SLAVE, 29));
     }
 
     @Test
     public void aFewStepsDontBecomeATripAcrossTheMap() {
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 9));
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 60));
-        assertEquals("route-grew", guard.reasonToDrop("Talk to the slave", true, SLAVE, 816));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 9));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 60));
+        assertEquals("route-grew", guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 816));
         assertEquals("also when it is asked for again", "route-grew",
-                guard.reasonToDrop("Talk to the slave", true, SLAVE, 816));
+                guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 816));
     }
 
     @Test
     public void aLongTripIsFineWhenItWasLongFromTheStart() {
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 0));
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 816));
-        assertNull(guard.reasonToDrop("Talk to the slave", true, SLAVE, 900));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 0));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 816));
+        assertNull(guard.reasonToDrop("Talk to the slave", false, true, SLAVE, 900));
+    }
+
+    @Test
+    public void endsWhenASceneStarts() {
+        assertNull(guard.reasonToDrop("Kill Delrith", false, true, SLAVE, 5));
+        assertEquals("cutscene", guard.reasonToDrop("Kill Delrith", true, true, SLAVE, 5));
+        assertNull(guard.reasonToDrop("Kill Delrith", true, false, SLAVE, 0));
     }
 }
