@@ -63,6 +63,14 @@ public class WalkHandler extends AgentHandler {
 			return;
 		}
 
+		if (Boolean.TRUE.equals(getBooleanField(body, "stop"))) {
+			Map<String, Object> response = new LinkedHashMap<>();
+			response.put("success", true);
+			response.put("stopped", stopWalk());
+			sendJson(exchange, 200, response);
+			return;
+		}
+
 		Integer xNum = getIntField(body, "x");
 		Integer yNum = getIntField(body, "y");
 		if (xNum == null || yNum == null) {
@@ -199,6 +207,17 @@ public class WalkHandler extends AgentHandler {
 		activeWalkReachedDistance = reachedDistance;
 		activeWalk = WALK_EXECUTOR.submit(() -> Rs2Walker.walkWithState(destination, reachedDistance));
 		return activeWalk;
+	}
+
+	/** A walk goes on after whoever asked for it has gone, so it has to be called off. Leaves other scripts' walks alone. */
+	private static synchronized boolean stopWalk() {
+		if (activeWalk == null || activeWalk.isDone()) {
+			return false;
+		}
+		activeWalk.cancel(true);
+		Rs2Walker.setTarget(null);
+		clearActiveWalk(activeWalk);
+		return true;
 	}
 
 	private static synchronized void clearActiveWalk(Future<WalkerState> walkFuture) {

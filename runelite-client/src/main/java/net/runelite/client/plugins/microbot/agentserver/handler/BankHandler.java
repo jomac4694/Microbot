@@ -3,6 +3,7 @@ package net.runelite.client.plugins.microbot.agentserver.handler;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
 import net.runelite.client.plugins.microbot.util.bank.Rs2Bank;
+import net.runelite.client.plugins.microbot.util.bank.enums.BankLocation;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2ItemModel;
 
 import java.io.IOException;
@@ -30,6 +31,9 @@ public class BankHandler extends AgentHandler {
 			case "":
 			case "/":
 				handleStatus(exchange);
+				break;
+			case "/nearest":
+				handleNearest(exchange);
 				break;
 			case "/open":
 				handleOpen(exchange);
@@ -71,6 +75,30 @@ public class BankHandler extends AgentHandler {
 			}
 		}
 
+		sendJson(exchange, 200, response);
+	}
+
+	/** The bank with the shortest way to it, of those this account can use. */
+	private void handleNearest(HttpExchange exchange) throws IOException {
+		try {
+			requireGet(exchange);
+		} catch (HttpMethodException e) {
+			sendJson(exchange, 405, errorResponse(e.getMessage()));
+			return;
+		}
+
+		BankLocation bank = Rs2Bank.getNearestBank();
+		if (bank == null) {
+			sendJson(exchange, 404, errorResponse("No bank within reach"));
+			return;
+		}
+		Map<String, Object> location = new LinkedHashMap<>();
+		location.put("x", bank.getWorldPoint().getX());
+		location.put("y", bank.getWorldPoint().getY());
+		location.put("plane", bank.getWorldPoint().getPlane());
+		Map<String, Object> response = new LinkedHashMap<>();
+		response.put("bank", bank.name());
+		response.put("location", location);
 		sendJson(exchange, 200, response);
 	}
 
