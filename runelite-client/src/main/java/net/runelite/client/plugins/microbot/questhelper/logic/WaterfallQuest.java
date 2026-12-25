@@ -73,14 +73,20 @@ public class WaterfallQuest extends BaseQuest {
             return true;
         }
         Microbot.status = "Banking what Glarial's tomb doesn't allow";
+        if (!worn.isEmpty() && !Rs2Inventory.isFull()) {
+            // Taking something off closes the bank, so do it all first
+            if (Rs2Bank.isOpen()) {
+                Rs2Bank.closeBank();
+            }
+            int id = worn.get(0);
+            Rs2Equipment.unEquip(id);
+            sleepUntil(() -> !Rs2Equipment.isWearing(id), 2_000);
+            return false;
+        }
         if (!Rs2Bank.isOpen()) {
             Rs2Bank.walkToBankAndUseBank();
             sleepUntil(Rs2Bank::isOpen, 5_000);
             return false;
-        }
-        for (int id : worn) {
-            Rs2Bank.depositEquippedItem(id);
-            sleepUntil(() -> !Rs2Equipment.isWearing(id), 2_000);
         }
         Rs2Bank.depositAllExcept((Rs2ItemModel i) -> isAllowedInTomb(i.getName()));
         sleepUntil(() -> Rs2Inventory.items().allMatch(i -> isAllowedInTomb(i.getName())), 3_000);
