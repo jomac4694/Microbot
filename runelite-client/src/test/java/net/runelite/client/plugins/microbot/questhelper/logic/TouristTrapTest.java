@@ -26,6 +26,14 @@ public class TouristTrapTest {
     }
 
     @Test
+    public void noWeaponAnywhereAfterTheCaptain() {
+        String step = "Talk to Captain Siad about sailing to distract him.";
+        assertTrue(TouristTrap.notAllowed(step).test("Staff of fire"));
+        assertFalse(TouristTrap.notAllowed(step).test("Slave robe"));
+        assertNull(TouristTrap.notAllowed("Talk to the Mercenary Captain outside the Desert Mining Camp."));
+    }
+
+    @Test
     public void alsoInsideTheCamp() {
         assertTrue(TouristTrap.notAllowed("Talk to the Male Slave to the east to trade your robes.").test("Staff of fire"));
     }
@@ -39,7 +47,7 @@ public class TouristTrapTest {
 
     @Test
     public void leavesClothesAloneInTheMine() {
-        assertNull(TouristTrap.notAllowed("Equip the slave clothes, and enter the mine door in the north east of the camp."));
+        assertFalse(TouristTrap.notAllowed("Equip the slave clothes, and enter the mine door in the north east of the camp.").test("Slave shirt"));
         assertFalse(TouristTrap.isInTheDesert("Follow the cave around and talk to a guard guarding the deeper cave."));
         assertTrue(TouristTrap.isInTheDesert("Kill the Mercenary Captain outside the Desert Mining Camp."));
     }

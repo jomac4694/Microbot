@@ -72,7 +72,8 @@ public class TouristTrap extends BaseQuest {
         if (step.startsWith("UNEQUIP THE SLAVE CLOTHES")) {
             return name -> name != null && name.startsWith("Slave ");
         }
-        return null;
+        // No fights after the captain, and in the camp and the mine a weapon in hand means jail
+        return isInTheDesert(step) ? null : name -> !isDesertClothing(name) && (name == null || !name.startsWith("Slave "));
     }
 
     /** The steps before the first visit to the camp. After that the slave has the clothes. */

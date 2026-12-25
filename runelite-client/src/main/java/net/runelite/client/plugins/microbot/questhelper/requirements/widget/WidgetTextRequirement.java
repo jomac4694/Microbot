@@ -114,7 +114,7 @@ public class WidgetTextRequirement extends SimpleRequirement
 	public WidgetTextRequirement(int groupId, int childId, String... text)
 	{
 		this.groupId = groupId;
-		this.childId = childId;
+		this.childId = currentChild(groupId, childId);
 		this.text = Arrays.asList(text);
 	}
 
@@ -131,6 +131,12 @@ public class WidgetTextRequirement extends SimpleRequirement
 	/// Usually used when the player right-click checks a game object or item in their inventory.
 	public static WidgetTextRequirement messageBox(String... text) {
 		return new WidgetTextRequirement(InterfaceID.Messagebox.TEXT, text);
+	}
+
+	/** The text of a message box used to be its child 1, which is where many quests still look for it. */
+	static int currentChild(int groupId, int childId)
+	{
+		return groupId == InterfaceID.MESSAGEBOX && childId == 1 ? InterfaceID.Messagebox.TEXT & 0xffff : childId;
 	}
 
 	public void addRange(int min, int max)

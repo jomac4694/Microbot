@@ -31,6 +31,16 @@ public class WidgetTextRequirementTest
 	}
 
 	@Test
+	public void readsAMessageBoxWhereItsTextIsNow()
+	{
+		String text = "The captain starts rambling on about his days as a salty sea dog. He<br>looks quite distracted...";
+		when(client.getWidget(229, 3)).thenReturn(widget);
+		when(widget.getText()).thenReturn(text);
+		when(client.macroExpand(text)).thenReturn(text);
+		assertTrue(new WidgetTextRequirement(229, 1, text).check(client));
+	}
+
+	@Test
 	public void rejectsNonMatchingExpandedText()
 	{
 		assertFalse(new WidgetTextRequirement(1, 2, "not the quest reward").check(client));
