@@ -151,6 +151,11 @@ public class QuestScript extends Script {
     private long optionPressedAt = 0;
     private static final long MARKED_OPTION_CLICK_AFTER_MS = 1_500L;
     private static final long MARKED_OPTION_GAP_MS = 1_200L;
+    private static final int WRONG_SIDE_ARRIVALS = 3;
+    private static final int WRONG_SIDE_WALK_LIMIT_MS = 45_000;
+    private long wrongSideObject = 0;
+    private WorldPoint wrongSideTile;
+    private int wrongSideArrivals = 0;
     private String markedOption;
     private long markedOptionSince = 0;
     private long markedOptionSeenAt = 0;
@@ -2149,6 +2154,38 @@ public class QuestScript extends Script {
     }
 
 
+    /**
+     * True once the walk to an object has ended on the same tile three times while the object can still not be
+     * used from there: something like a fence, which can be seen over but not reached over, is in between.
+     */
+    boolean isWrongSide(long objectHash, WorldPoint player) {
+        if (objectHash != wrongSideObject || !Objects.equals(player, wrongSideTile)) {
+            wrongSideObject = objectHash;
+            wrongSideTile = player;
+            wrongSideArrivals = 0;
+        }
+        return ++wrongSideArrivals >= WRONG_SIDE_ARRIVALS;
+    }
+
+    /** The game finds its own way round to an object that is clicked, so click it and wait for the whole walk. */
+    private void clickFromWrongSide(ObjectStep step, Rs2TileObjectModel object, int itemId) {
+        wrongSideArrivals = 0;
+        if (isIterationCancelled()) {
+            return;
+        }
+        Microbot.log("Quest helper: something is in the way, letting the game find a way round");
+        Rs2Walker.clearWalkingRoute("quest-helper:object-step-wrong-side");
+        if (itemId == -1) {
+            object.click(chooseCorrectObjectOption(step, object));
+        } else {
+            Rs2Inventory.use(itemId);
+            object.click("");
+        }
+        sleepUntil(Rs2Player::isMoving, 2_000);
+        sleepUntil(() -> !Rs2Player.isMoving(), WRONG_SIDE_WALK_LIMIT_MS);
+        sleepUntil(() -> Rs2Player.isAnimating() || Rs2Dialogue.isInDialogue(), 1_500);
+    }
+
     public boolean applyObjectStep(ObjectStep step) {
         Rs2TileObjectModel object = step.getObjects().stream()
                 .filter(Objects::nonNull)
@@ -2237,6 +2274,10 @@ public class QuestScript extends Script {
                 if (endpoint.isPresent()
                         && endpoint.get().distanceTo(step.getDefinedPoint().getWorldPoint()) <= 1)
                     return false;
+            } else if (walkState == WalkerState.ARRIVED && object != null
+                    && isWrongSide(object.getHash(), Rs2Player.getWorldLocation())) {
+                clickFromWrongSide(step, object, itemId);
+                return true;
             } else if (walkState == WalkerState.ARRIVED || mainScheduledFuture.isCancelled() || !hasLineOfSightToObject(object))
                 return false;
         }
