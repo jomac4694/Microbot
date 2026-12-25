@@ -182,4 +182,12 @@ public class NatureSpiritPlanTest {
         }
         return seen;
     }
+
+    @Test
+    public void staysToTalkAfterDrezelsFarewell() {
+        org.junit.Assert.assertEquals("Is there anything else I can do to help you out?",
+                NatureSpiritPlan.answer(NatureSpiritPlan.Act.TALK_TO_DREZEL, java.util.List.of(
+                        "Is there anything else I can do to help you out?", "And you. See you later."),
+                        new java.util.HashSet<>()));
+    }
 }

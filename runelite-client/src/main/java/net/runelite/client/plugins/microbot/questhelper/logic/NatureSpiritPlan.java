@@ -157,7 +157,8 @@ final class NatureSpiritPlan {
         return v.place == Place.SWAMP ? act : v.place == Place.GROTTO ? Act.LEAVE_GROTTO : Act.GO_TO_SWAMP;
     }
 
-    private static final List<String> ANSWERS = List.of("Well, what is it, I may be able to help?", "Yes.",
+    private static final List<String> ANSWERS = List.of("Is there anything else I can do to help you out?",
+            "Well, what is it, I may be able to help?", "Yes.",
             "I'd better get going.", "How long have you been a ghost?", "How can I help?", "I think I've solved the puzzle!");
     private static final String NEW_SPELL = "Could I have another bloom scroll please?";
     private static final String LEAVE = "Ok, thanks.";
