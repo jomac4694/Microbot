@@ -77,17 +77,17 @@ final class WitchGarden {
         return from + Integer.signum(stop - from) * Math.min(LONGEST_CLICK, Math.abs(stop - from));
     }
 
-    /** For the log: per tile of the route, from how many places on her walk she sees it (0 to 9). */
+    /** For the log and the test: per tile of the route, the places on her walk she sees it from, as hex bits. */
     String describe() {
         StringBuilder s = new StringBuilder();
         for (boolean[][] tile : seen) {
-            int n = 0;
-            for (boolean[] column : tile) {
-                n += column[3463 - SOUTH] ? 1 : 0;
+            int bits = 0;
+            for (int x = 0; x < tile.length; x++) {
+                bits |= tile[x][3463 - SOUTH] ? 1 << x : 0;
             }
-            s.append(Math.min(9, n));
+            s.append(Integer.toHexString(bits)).append(' ');
         }
-        return s.toString();
+        return s.toString().trim();
     }
 
     /** Her whole round, there and back. */

@@ -56,6 +56,10 @@ public class WitchsHouse extends BaseQuest {
         if (text.startsWith("Pick up the witch's diary")) {
             return readTheDiary();
         }
+        if (text.startsWith("Enter the witch's house")) {
+            lookAtGarden(); // before it matters
+            return true;
+        }
         if (text.startsWith("Enter the garden and sneak")) {
             return finishTalking() && sneakTo(WitchGarden.FOUNTAIN, at);
         }
@@ -178,13 +182,8 @@ public class WitchsHouse extends BaseQuest {
                 sleepUntil(() -> Rs2Player.getRunEnergy() >= 35, 1_800);
             }
         }
-        if (garden == null) {
-            boolean[][][] seen = Microbot.getClientThread().runOnClientThreadOptional(WitchsHouse::lookFromEverywhere).orElse(null);
-            if (seen == null) {
-                return false;
-            }
-            garden = new WitchGarden(seen);
-            log.info("Witch's garden, how often she sees each tile: {}", garden.describe());
+        if (!lookAtGarden()) {
+            return false;
         }
         lookForWitch();
         int tick = Microbot.getClient().getTickCount();
@@ -210,6 +209,19 @@ public class WitchsHouse extends BaseQuest {
         }
         run(here, stop, speed);
         return false;
+    }
+
+    /** Works out once what she can see. False while part of the garden isn't loaded. */
+    private boolean lookAtGarden() {
+        if (garden == null) {
+            boolean[][][] seen = Microbot.getClientThread().runOnClientThreadOptional(WitchsHouse::lookFromEverywhere).orElse(null);
+            if (seen == null) {
+                return false;
+            }
+            garden = new WitchGarden(seen);
+            log.info("Witch's garden, where she sees each tile from: {}", garden.describe());
+        }
+        return true;
     }
 
     /** Finishes the dash once started: changing course halfway is what gets one seen. */
