@@ -26,6 +26,7 @@ import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
 public class SheepHerder extends BaseQuest {
     static final WorldPoint GATE = new WorldPoint(2594, 3362, 0);
     static final int RANGE = 160;
+    private static final int LONGEST_WAIT_MS = 5_000;
     private static final WorldArea PEN = new WorldArea(2595, 3351, 15, 14, 0);
     private static final int[] SUIT = {ItemID.CATTLEPROD, ItemID.PLAGUE_JACKET, ItemID.PLAGUE_TROUSERS};
 
@@ -33,6 +34,9 @@ public class SheepHerder extends BaseQuest {
     private int sheepIndex = -1;
     private int stuck;
     private WorldPoint landing;
+    private WorldPoint lastPlace;
+    private long lastMove;
+    private long lastProd;
 
     @Override
     public boolean executeCustomLogic() {
@@ -91,6 +95,7 @@ public class SheepHerder extends BaseQuest {
         if (best != null && best.getIndex() != sheepIndex) {
             sheepIndex = best.getIndex();
             stuck = 0;
+            lastProd = System.currentTimeMillis();
         }
         return best;
     }
@@ -99,8 +104,18 @@ public class SheepHerder extends BaseQuest {
     private boolean prod(Rs2NpcModel sheep) {
         WorldPoint from = sheep.getWorldLocation();
         WorldPoint here = Rs2Player.getWorldLocation();
-        if (landing == null || !sheep.isMoving()) {
+        if (landing == null || hasStopped(sheep)) {
             landing = from;
+        }
+        // At the gate any prod sends it in. Elsewhere a wrong push is better than letting it run home.
+        boolean atGate = herding.distanceLeft(from) <= Herding.NEAR;
+        if (atGate || System.currentTimeMillis() - lastProd > LONGEST_WAIT_MS && here.distanceTo(from) <= 2 * Herding.PUSH) {
+            log.info("Prodding the sheep at {} from {}, {}", from, here, atGate ? "it is at the gate" : "it has waited too long");
+            lastProd = System.currentTimeMillis();
+            sheep.click("Prod");
+            sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 1_800);
+            landing = null;
+            return true;
         }
         // Plan from where it will stop, while it is still on its way there.
         WorldPoint next = landing;
@@ -110,6 +125,7 @@ public class SheepHerder extends BaseQuest {
             // Any prod moves it, and from its new place there may be a way.
             log.info("Sheep at {} has no good push from {}, prodding it anyway", from, here);
             stuck = 0;
+            lastProd = System.currentTimeMillis();
             sheep.click("Prod");
             sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 2_400);
             landing = null;
@@ -126,7 +142,7 @@ public class SheepHerder extends BaseQuest {
                 Rs2Walker.walkFastCanvas(stand);
             }
             sleepUntil(() -> herding.isBehind(Rs2Player.getWorldLocation(), sheep.getWorldLocation(), dx, dy)
-                    || !sheep.isMoving() && !next.equals(sheep.getWorldLocation()), 600 * (stand.distanceTo(here) / 2 + 2));
+                    || hasStopped(sheep) && !next.equals(sheep.getWorldLocation()), 600 * (stand.distanceTo(here) / 2 + 2));
             return true;
         }
         if (!sheep.click("Prod")) {
@@ -134,10 +150,11 @@ public class SheepHerder extends BaseQuest {
             return true;
         }
         // Coming straight from behind, the click itself brings the player there, even while the sheep walks on.
-        WorldPoint[] at = {from};
+        WorldPoint[] at = {from, from};
         boolean prodded = sleepUntil(() -> {
             WorldPoint now = sheep.getWorldLocation();
             boolean moved = !now.equals(at[0]);
+            at[1] = at[0]; // the four tiles count from where it was prodded
             at[0] = now;
             return moved && now.distanceTo(Rs2Player.getWorldLocation()) <= 2;
         }, 600 * (from.distanceTo(here) / 2 + 3));
@@ -146,9 +163,20 @@ public class SheepHerder extends BaseQuest {
             return true;
         }
         stuck = 0;
-        landing = herding.landing(at[0], dx, dy);
+        lastProd = System.currentTimeMillis();
+        landing = herding.landing(at[1], dx, dy);
         log.info("Prodded the sheep from {}: {} towards {}, {} left", here, from, landing, herding.distanceLeft(landing));
         return true;
+    }
+
+    /** By its place, not by how it looks: standing still for two game ticks. */
+    private boolean hasStopped(Rs2NpcModel sheep) {
+        WorldPoint now = sheep.getWorldLocation();
+        if (!now.equals(lastPlace)) {
+            lastPlace = now;
+            lastMove = System.currentTimeMillis();
+        }
+        return System.currentTimeMillis() - lastMove > 1_200;
     }
 
     static int colourOf(String step) {
