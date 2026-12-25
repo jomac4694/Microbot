@@ -125,6 +125,7 @@ Dialogue:
 Login:
   login                                  Login status (game state, profile)
   login now [--world 360] [--timeout 60] Login using active profile (blocks until done)
+  logout                                 Log out and leave the client open (AutoLogin would log in again)
 
 Profiles:
   profile                                List all profiles with active indicator
@@ -634,6 +635,10 @@ case "$1" in
                 ;;
             *) usage ;;
         esac
+        ;;
+
+    logout)
+        request 40 -X POST -H "Content-Type: application/json" -d '{"timeout":30}' "${BASE}/logout"
         ;;
 
     login)
