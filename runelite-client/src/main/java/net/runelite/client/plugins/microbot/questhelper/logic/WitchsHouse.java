@@ -13,6 +13,7 @@ import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.ScriptPauseController;
 import net.runelite.client.plugins.microbot.api.npc.models.Rs2NpcModel;
 import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
+import net.runelite.client.plugins.microbot.util.combat.Rs2Combat;
 import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
 import net.runelite.client.plugins.microbot.util.grounditem.Rs2GroundItem;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
@@ -38,6 +39,14 @@ public class WitchsHouse extends BaseQuest {
     private static final WorldArea HOUSE = new WorldArea(2901, 3466, 7, 11, 0);
     private static final WorldArea SHED = new WorldArea(2934, 3459, 4, 8, 0);
 
+    private static final int[] EXPERIMENTS = {NpcID.SHAPESHIFTERGLOB, NpcID.SHAPESHIFTERSPIDER,
+            NpcID.SHAPESHIFTERBEAR, NpcID.SHAPESHIFTERWOLF};
+    /** The bear and the wolf can't reach this tile. */
+    private static final WorldPoint SAFE_SPOT = new WorldPoint(2936, 3459, 0);
+    /** Give the next form this long to appear. */
+    private static final long NEXT_FORM = 5_000;
+
+    private long lastExperiment;
     private WitchGarden garden;
     /** When and where the witch was last in view, and which way she went (0 until that is known). */
     private int witchTick;
@@ -139,6 +148,22 @@ public class WitchsHouse extends BaseQuest {
     }
 
     private boolean takeTheBall() {
+        // Reaching for the ball while a form is alive drains health and stats every time.
+        Rs2NpcModel experiment = Microbot.getRs2NpcCache().query().withIds(EXPERIMENTS).nearest(15);
+        if (experiment != null) {
+            lastExperiment = System.currentTimeMillis();
+            if (experiment.getId() >= NpcID.SHAPESHIFTERBEAR && !SAFE_SPOT.equals(Rs2Player.getWorldLocation())) {
+                Rs2Walker.walkFastCanvas(SAFE_SPOT);
+                sleepUntil(() -> SAFE_SPOT.equals(Rs2Player.getWorldLocation()), 3_000);
+            } else if (!Rs2Combat.inCombat()) {
+                experiment.click("Attack");
+                sleepUntil(Rs2Combat::inCombat, 2_000);
+            }
+            return false;
+        }
+        if (System.currentTimeMillis() - lastExperiment < NEXT_FORM) {
+            return false;
+        }
         if (Rs2Inventory.contains(ItemID.BALL) || !Rs2GroundItem.exists(ItemID.BALL, 12)) {
             return true;
         }

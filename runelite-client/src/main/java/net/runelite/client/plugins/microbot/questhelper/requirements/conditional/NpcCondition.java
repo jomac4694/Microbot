@@ -118,32 +118,42 @@ public class NpcCondition extends ConditionForStep
 	{
 		if (npc.getId() == this.npcID)
 		{
-			npcs.add(npc);
-			npcInScene = true;
+			add(npc);
 		}
 	}
 
 	public void checkNpcDespawned(NPC npc)
 	{
-		if (npcs.contains(npc))
-		{
-			npcs.remove(npc);
-			npcInScene = false;
-		}
+		remove(npc);
 	}
 
 	public void checkNpcChanged(NpcChanged npcChanged)
 	{
-		if (npcs.contains(npcChanged.getNpc()) && npcChanged.getNpc().getId() != this.npcID)
+		if (npcChanged.getNpc().getId() != this.npcID)
 		{
-			this.npcs.remove(npcChanged.getNpc());
-			npcInScene = false;
+			remove(npcChanged.getNpc());
 		}
-
-		if (npcChanged.getNpc().getId() == this.npcID)
+		else
 		{
-			this.npcs.add(npcChanged.getNpc());
-			npcInScene = true;
+			add(npcChanged.getNpc());
+		}
+	}
+
+	private void add(NPC npc)
+	{
+		if (!npcs.contains(npc))
+		{
+			npcs.add(npc);
+		}
+		npcInScene = true;
+	}
+
+	/** Another one of the same kind may still be there, such as the next form of a boss. */
+	private void remove(NPC npc)
+	{
+		if (npcs.remove(npc))
+		{
+			npcInScene = !npcs.isEmpty();
 		}
 	}
 
