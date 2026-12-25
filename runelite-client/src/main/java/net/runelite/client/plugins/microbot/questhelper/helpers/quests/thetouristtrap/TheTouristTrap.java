@@ -350,7 +350,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		useBarrelOnAna.addIcon(ItemID.THMINEBARREL_EMPTY);
 		useBarrelOnMineCart = new ObjectStep(this, ObjectID.TOURISTTRAP_MINECART, new WorldPoint(3318, 9430, 0), "Use Ana on the mine cart you came in on.", anaInABarrelHighlighted);
 		useBarrelOnMineCart.addIcon(ItemID.THANAINABARREL);
-		returnInMineCart = new ObjectStep(this, ObjectID.TOURISTTRAP_MINECART, new WorldPoint(3318, 9430, 0), "Return in the mine cart you came in on.");
+		returnInMineCart = new ObjectStep(this, ObjectID.TOURISTTRAP_MINECART, new WorldPoint(3318, 9430, 0), "Right-click search the mine cart you came in on to return.");
 		returnInMineCart.addDialogStep("Yes, of course.");
 
 		searchBarrelsForAna = new ObjectStep(this, ObjectID.THMINEBARREL_EMPTY, new WorldPoint(3303, 9418, 0), "Right-click search the barrel next to the mine cart for Ana.");

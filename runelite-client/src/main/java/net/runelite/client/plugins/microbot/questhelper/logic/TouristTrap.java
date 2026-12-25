@@ -1,6 +1,7 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
 import java.util.function.Predicate;
+import net.runelite.api.gameval.ObjectID;
 import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
 import net.runelite.client.plugins.microbot.util.bank.Rs2Bank;
@@ -20,7 +21,12 @@ public class TouristTrap extends BaseQuest {
     private static final int GUARD_NEARBY = 4;
     private static final long LONGEST_WAIT_MS = 15_000;
 
+    private static final long TALK_OVER_MS = 3_000; // the driver pauses between lines
+
     private long waitingSince;
+    private long lastTalk;
+    private boolean searchCart = true;
+    private boolean cartTalk;
 
     @Override
     public boolean executeCustomLogic() {
@@ -39,6 +45,9 @@ public class TouristTrap extends BaseQuest {
             }
         }
         waitingSince = 0;
+        if (String.join(" ", step.getText()).startsWith("Talk to the Mine Cart Driver") && !leaveOnTheCart()) {
+            return false;
+        }
         Predicate<String> takeOff = notAllowed(String.join(" ", step.getText()));
         if (takeOff != null) {
             Rs2ItemModel worn = Rs2Equipment.all().filter(i -> takeOff.test(i.getName())).findFirst().orElse(null);
@@ -66,6 +75,31 @@ public class TouristTrap extends BaseQuest {
             }
         }
         return true;
+    }
+
+    /**
+     * Once the driver agrees he only says he is busy, and the player has to search his cart. Searching it too early
+     * does no harm, so do that after every talk. False while Quest Helper should not talk to him.
+     */
+    private boolean leaveOnTheCart() {
+        long now = System.currentTimeMillis();
+        if (Rs2Dialogue.isInDialogue()) {
+            lastTalk = now;
+            searchCart |= !cartTalk;
+            return true;
+        }
+        if (now - lastTalk < TALK_OVER_MS) {
+            return false;
+        }
+        cartTalk = searchCart;
+        if (!searchCart) {
+            return true;
+        }
+        searchCart = false;
+        Microbot.getRs2TileObjectCache().query().fromWorldView()
+                .withId(ObjectID.TOURTRAP_QIP_MULTI_FLATBACK_CART).interact("Search", 10);
+        sleepUntil(Rs2Dialogue::isInDialogue, 5_000);
+        return false;
     }
 
     static boolean mustWait(boolean guardNearby, long waitedMs) {

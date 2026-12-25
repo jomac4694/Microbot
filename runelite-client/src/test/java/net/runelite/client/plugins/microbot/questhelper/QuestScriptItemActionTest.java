@@ -12,6 +12,16 @@ public class QuestScriptItemActionTest
 	private static final String[] FOOD = {"Eat", null, null, null, "Drop"};
 
 	@Test
+	public void doesMoreThanLookAtAnObjectWhenTheStepNamesNoAction()
+	{
+		String[] cart = {"Look-at", "Search", null, null, null};
+		assertEquals("Search", QuestScript.chooseObjectAction(Collections.singletonList("Return in the mine cart."), cart));
+		assertEquals("Look-at", QuestScript.chooseObjectAction(Collections.singletonList("Look-at the cart."), cart));
+		assertEquals("Open", QuestScript.chooseObjectAction(Collections.singletonList("Go through."), new String[]{null, "Open", "Search"}));
+		assertEquals("Look", QuestScript.chooseObjectAction(Collections.singletonList("Go."), new String[]{"Look", null}));
+	}
+
+	@Test
 	public void useStepOnFoodDoesNotPickEatFromSubstring()
 	{
 		assertEquals("use", QuestScript.chooseItemAction(

@@ -2573,18 +2573,28 @@ public class QuestScript extends Script {
             actions = objComp.getActions();
         }
 
-        for (var action : actions) {
-            if (action != null && step.getText().stream().anyMatch(x -> x.toLowerCase().contains(action.toLowerCase())))
-                return action;
-        }
+        return chooseObjectAction(step.getText(), actions);
+    }
 
-        // Fallback: first non-empty action (the object's default left-click).
-        for (var action : actions) {
-            if (action != null && !action.isEmpty())
+    /** The action the step names, else the first one that does more than look at the object. */
+    static String chooseObjectAction(List<String> text, String[] actions) {
+        String fallback = "";
+        for (String action : actions) {
+            if (action == null || action.isEmpty()) {
+                continue;
+            }
+            if (text.stream().anyMatch(x -> x.toLowerCase().contains(action.toLowerCase()))) {
                 return action;
+            }
+            if (fallback.isEmpty() || isLook(fallback) && !isLook(action)) {
+                fallback = action;
+            }
         }
+        return fallback;
+    }
 
-        return "";
+    private static boolean isLook(String action) {
+        return action.equalsIgnoreCase("Look") || action.equalsIgnoreCase("Look-at");
     }
 
     /**
