@@ -1,5 +1,7 @@
 package net.runelite.client.plugins.microbot.util.walker.door;
 
+import net.runelite.api.gameval.ObjectID;
+import java.util.Set;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -15,6 +17,10 @@ import net.runelite.api.ObjectComposition;
  * heuristics over names and {@link ObjectComposition}, no walker state.
  */
 public final class Rs2DoorClassifier {
+    /** Never on the way to anywhere: the Fight Arena's door takes you back in with General Khazard. */
+    private static final Set<Integer> ONE_WAY_QUEST_DOORS =
+            Set.of(ObjectID.FIGHTARENA_DOOR2, ObjectID.FIGHTARENA_DOOR2_ESCAPE);
+
 
     private static final String[] DOOR_LIKE_NAME_FRAGMENTS = {
             "door", "gate", "barrier", "stile", "portcullis", "archway", "cattlegate", "fence", "curtain"
@@ -200,7 +206,7 @@ public final class Rs2DoorClassifier {
 
     /** Whether a (real, non-impostor) composition exposes one of {@code doorActions}. */
     public static boolean isDoorComposition(ObjectComposition comp, List<String> doorActions) {
-        if (comp == null || comp.getImpostorIds() != null || isNullOrPlaceholderObjectName(comp.getName()) || comp.getActions() == null) {
+        if (comp == null || ONE_WAY_QUEST_DOORS.contains(comp.getId()) || comp.getImpostorIds() != null || isNullOrPlaceholderObjectName(comp.getName()) || comp.getActions() == null) {
             return false;
         }
         return getDoorAction(comp, doorActions) != null;

@@ -179,6 +179,7 @@ public class FightArena extends BasicQuestHelper
 
 		leaveArena = new ObjectStep(this, ObjectID.FIGHTARENA_DOOR2, new WorldPoint(2606, 3152, 0), "Exit the arena (can ignore General Khazard). Warning: You will be unable to re-enter the arena.");
 		leaveArena.addDialogStep("Yes.");
+		leaveArena.addAlternateObjects(ObjectID.FIGHTARENA_DOOR2_ESCAPE);
 
 		endQuest = new NpcStep(this, NpcID.LADY_SERVIL_VIS, new WorldPoint(2565, 3199, 0),
 			"Go back to Lady Servil to end the quest.");

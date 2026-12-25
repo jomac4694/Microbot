@@ -185,4 +185,14 @@ public class Rs2DoorClassifierTest {
         assertTrue(Rs2DoorClassifier.isRouteDoorObject(false, "Door", "Open"));
         assertTrue(Rs2DoorClassifier.isRouteDoorObject(false, "Large door", "Open"));
     }
+
+    @org.junit.Test
+    public void theFightArenaDoorIsNeverOnTheRoute() {
+        net.runelite.api.ObjectComposition door = org.mockito.Mockito.mock(net.runelite.api.ObjectComposition.class);
+        org.mockito.Mockito.when(door.getName()).thenReturn("Door");
+        org.mockito.Mockito.when(door.getActions()).thenReturn(new String[]{"Open"});
+        org.junit.Assert.assertTrue(Rs2DoorClassifier.isDoorComposition(door, java.util.List.of("open")));
+        org.mockito.Mockito.when(door.getId()).thenReturn(net.runelite.api.gameval.ObjectID.FIGHTARENA_DOOR2);
+        org.junit.Assert.assertFalse(Rs2DoorClassifier.isDoorComposition(door, java.util.List.of("open")));
+    }
 }
