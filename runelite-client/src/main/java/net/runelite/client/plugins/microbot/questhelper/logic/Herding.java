@@ -20,7 +20,10 @@ class Herding {
         boolean canStep(int x, int y, int dx, int dy);
     }
 
+    static final int UNKNOWN = 500; // about what losing the animal costs
     static final int PUSH = 4;
+    private static final int TURN = 8; // getting round to another side takes about as long as the animal walks this far
+    private static final int LONGEST_RUN = 40;
     static final int NEAR = 2; // this close to the goal is there
     private static final int[][] WAYS = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
@@ -30,31 +33,98 @@ class Herding {
     private final Ground ground;
     private final WorldPoint goal;
     private final Map<WorldPoint, Integer> toGoal;
-    private final Map<WorldPoint, Integer> prods;
+    private final Map<WorldPoint, Double> cost;
 
     Herding(Ground ground, WorldPoint goal, int range) {
         this.ground = ground;
         this.goal = goal;
         this.toGoal = distances(goal, range);
-        this.prods = countProds();
+        this.cost = costs();
+    }
+
+    /** What to do next: prod it this way now, or first get to the tile to prod it from. */
+    static class Move {
+        final WorldPoint stand;
+        final int dx;
+        final int dy;
+        final boolean prod;
+
+        Move(WorldPoint stand, int dx, int dy, boolean prod) {
+            this.stand = stand;
+            this.dx = dx;
+            this.dy = dy;
+            this.prod = prod;
+        }
+    }
+
+    /**
+     * Prodding again while it walks makes it go on for as long as wanted, so a run can be any length from four tiles.
+     *
+     * @param landing where it will stop by itself
+     * @param last    the way it was prodded last, or null
+     * @return null when it can't be moved at all
+     */
+    Move decide(WorldPoint animal, WorldPoint landing, Move last, WorldPoint player) {
+        if (last != null && !landing.equals(animal) && isBehind(player, animal, last.dx, last.dy)
+                && runCost(animal, new int[]{last.dx, last.dy}) < animal.distanceTo(landing) + costFrom(landing)) {
+            return new Move(stand(animal, new int[]{last.dx, last.dy}), last.dx, last.dy, true);
+        }
+        WorldPoint stand = distanceLeft(landing) <= NEAR ? standForLastPush(landing, 1) : standFor(landing, player);
+        if (stand == null) {
+            return null;
+        }
+        int dx = landing.getX() - stand.getX(), dy = landing.getY() - stand.getY();
+        return new Move(stand, dx, dy, isBehind(player, animal, dx, dy));
     }
 
     /** The tile to prod from, or null when the animal can't be pushed at all. */
     WorldPoint standFor(WorldPoint animal, WorldPoint player) {
         Map<WorldPoint, Integer> walk = distances(player, 2 * PUSH + 4);
-        return IntStream.range(0, PUSH_WAYS).mapToObj(i -> {
-                    WorldPoint stand = stand(animal, WAYS[i]);
-                    Integer left = prods.get(landing(animal, WAYS[i][0], WAYS[i][1]));
+        return IntStream.range(0, PUSH_WAYS).filter(i -> canPush(animal, WAYS[i])).mapToObj(i -> {
                     int moved = landing(animal, WAYS[i][0], WAYS[i][1]).distanceTo(animal);
-                    if (moved == 0 || !canPush(animal, WAYS[i])) {
+                    if (moved == 0) {
                         return null;
                     }
-                    // A prod costs about as much time as walking eight tiles. From a tight spot without a plan,
-                    // the push that moves it furthest is the best way out.
-                    return Map.entry(stand, (left == null ? 10_000 - 100 * moved : 8 * left) + walk.getOrDefault(stand, 50));
+                    // Without a plan, the push that moves it furthest is the best way out.
+                    double run = Math.min(runCost(animal, WAYS[i]), UNKNOWN + 50 - moved);
+                    WorldPoint stand = stand(animal, WAYS[i]);
+                    return Map.entry(stand, run + walk.getOrDefault(stand, 50) / 2.0);
                 })
                 .filter(Objects::nonNull)
-                .min(Comparator.comparingInt(Map.Entry::getValue)).map(Map.Entry::getKey).orElse(null);
+                .min(Comparator.comparingDouble(Map.Entry::getValue)).map(Map.Entry::getKey).orElse(null);
+    }
+
+    /** The cheapest place to let it stop when prodded this way from here, and the rest of the way from there. */
+    private double runCost(WorldPoint animal, int[] way) {
+        return cheapestStop(run(animal, way).stream().mapToDouble(this::costFrom).toArray());
+    }
+
+    /** The prods can't be timed exactly, so away from obstacles it may stop a tile early or late. */
+    private static double cheapestStop(double[] after) {
+        int last = after.length - 1;
+        double best = last < 0 ? UNKNOWN : last + 1 + after[last];
+        for (int i = PUSH - 1; i < last; i++) {
+            best = Math.min(best, i + 1 + (after[i - 1] + 2 * after[i] + after[i + 1]) / 4);
+        }
+        return best;
+    }
+
+    /** The tiles it passes when prodded on and on, up to an obstacle or the goal. */
+    private List<WorldPoint> run(WorldPoint animal, int[] way) {
+        List<WorldPoint> tiles = new ArrayList<>();
+        WorldPoint at = animal;
+        while (tiles.size() < LONGEST_RUN && ground.canStep(at.getX(), at.getY(), way[0], way[1])) {
+            at = new WorldPoint(at.getX() + way[0], at.getY() + way[1], at.getPlane());
+            tiles.add(at);
+            if (distanceLeft(at) <= NEAR) {
+                break; // one more prod sends it in, even while it walks past
+            }
+        }
+        return tiles;
+    }
+
+    double costFrom(WorldPoint animal) {
+        return cost.getOrDefault(animal, (double) UNKNOWN);
     }
 
     /** Close to the goal, one more push sends it over the gate, once it is in the gate's row. */
@@ -87,30 +157,41 @@ class Herding {
         return new WorldPoint(animal.getX() - way[0], animal.getY() - way[1], animal.getPlane());
     }
 
-    /** For every tile, how many prods it takes from there. Counted back from the goal. */
-    private Map<WorldPoint, Integer> countProds() {
-        Map<WorldPoint, List<WorldPoint>> pushedFrom = new HashMap<>();
-        Map<WorldPoint, Integer> count = new HashMap<>();
-        for (Map.Entry<WorldPoint, Integer> tile : toGoal.entrySet()) {
-            if (tile.getValue() <= NEAR) {
-                count.put(tile.getKey(), 0);
+    /** For every tile, about how many game ticks it takes from there. Improved round by round until it settles. */
+    private Map<WorldPoint, Double> costs() {
+        List<WorldPoint> tiles = new ArrayList<>(toGoal.keySet());
+        Map<WorldPoint, Integer> index = new HashMap<>();
+        for (WorldPoint tile : tiles) {
+            index.put(tile, index.size());
+        }
+        double[] cost = new double[tiles.size() + 1];
+        Arrays.fill(cost, UNKNOWN);
+        List<int[][]> runs = new ArrayList<>();
+        for (int t = 0; t < tiles.size(); t++) {
+            WorldPoint tile = tiles.get(t);
+            if (toGoal.get(tile) <= NEAR) {
+                cost[t] = 0;
             }
-            for (int[] way : Arrays.copyOf(WAYS, PUSH_WAYS)) {
-                if (canPush(tile.getKey(), way)) {
-                    pushedFrom.computeIfAbsent(landing(tile.getKey(), way[0], way[1]), k -> new ArrayList<>()).add(tile.getKey());
+            runs.add(toGoal.get(tile) <= NEAR ? new int[0][] : Arrays.stream(WAYS, 0, PUSH_WAYS).filter(way -> canPush(tile, way))
+                    .map(way -> run(tile, way).stream().mapToInt(to -> index.getOrDefault(to, tiles.size())).toArray())
+                    .filter(run -> run.length > 0).toArray(int[][]::new));
+        }
+        boolean better = true;
+        for (int round = 0; round < 200 && better; round++) {
+            better = false;
+            for (int t = 0; t < tiles.size(); t++) {
+                for (int[] run : runs.get(t)) {
+                    double through = TURN + cheapestStop(Arrays.stream(run).mapToDouble(to -> cost[to]).toArray());
+                    if (through < cost[t] - 0.1) {
+                        cost[t] = through;
+                        better = true;
+                    }
                 }
             }
         }
-        ArrayDeque<WorldPoint> queue = new ArrayDeque<>(count.keySet());
-        while (!queue.isEmpty()) {
-            WorldPoint at = queue.remove();
-            for (WorldPoint before : pushedFrom.getOrDefault(at, List.of())) {
-                if (count.putIfAbsent(before, count.get(at) + 1) == null) {
-                    queue.add(before);
-                }
-            }
-        }
-        return count;
+        Map<WorldPoint, Double> found = new HashMap<>();
+        index.forEach((tile, t) -> found.put(tile, cost[t]));
+        return found;
     }
 
     WorldPoint landing(WorldPoint animal, int dx, int dy) {
@@ -120,12 +201,6 @@ class Herding {
             y += dy;
         }
         return new WorldPoint(x, y, animal.getPlane());
-    }
-
-    /** False in a dead end, where every side to prod it from is closed or has something behind it. */
-    boolean canBeMoved(WorldPoint animal) {
-        return IntStream.range(0, PUSH_WAYS).anyMatch(i -> canPush(animal, WAYS[i])
-                && !landing(animal, WAYS[i][0], WAYS[i][1]).equals(animal));
     }
 
     int distanceLeft(WorldPoint animal) {

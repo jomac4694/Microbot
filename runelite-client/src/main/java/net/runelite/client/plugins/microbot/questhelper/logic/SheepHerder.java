@@ -27,7 +27,8 @@ import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
 @Slf4j
 public class SheepHerder extends BaseQuest {
     static final WorldPoint GATE = new WorldPoint(2594, 3362, 0);
-    static final int RANGE = 160;
+    static final int RANGE = 100;
+    static final int WORTH_CHANGING = 60;
     private static final int LONGEST_WAIT_MS = 5_000;
     private static final WorldArea PEN = new WorldArea(2595, 3351, 15, 14, 0);
     private static final int[] SUIT = {ItemID.CATTLEPROD, ItemID.PLAGUE_JACKET, ItemID.PLAGUE_TROUSERS};
@@ -37,6 +38,7 @@ public class SheepHerder extends BaseQuest {
     private int stuck;
     private WorldPoint landing;
     private WorldPoint lastPlace;
+    private Herding.Move lastMoveMade;
     private long lastMove;
     private long lastProd;
     private final Map<Integer, Long> givenUp = new HashMap<>();
@@ -87,18 +89,21 @@ public class SheepHerder extends BaseQuest {
         return (x, y, dx, dy) -> !PEN.contains(new WorldPoint(x + dx, y + dy, 0)) && map.canStep(x, y, 0, dx, dy);
     }
 
-    /** Stays with the sheep it has begun with, since the others of its colour are still far away. */
+    /** The one that is home soonest. A little extra keeps it with the sheep it has begun with. */
     private Rs2NpcModel sheep(int colour) {
         WorldPoint here = Rs2Player.getWorldLocation();
         Rs2NpcModel best = Microbot.getRs2NpcCache().query()
                 .where(n -> n.getId() == colour && herding.distanceLeft(n.getWorldLocation()) < Integer.MAX_VALUE)
                 .toList().stream()
-                .min(Comparator.comparingInt(n -> (n.getIndex() == sheepIndex ? 0 : 1_000)
-                        + (hasGivenUpOn(n.getIndex()) ? 100_000 : 0)
-                        + (n.getIndex() == sheepIndex || herding.canBeMoved(n.getWorldLocation()) ? 0 : 10_000)
-                        + herding.distanceLeft(n.getWorldLocation()) + n.getWorldLocation().distanceTo(here))).orElse(null);
+                .min(Comparator.comparingDouble(n -> {
+                    boolean current = n.getIndex() == sheepIndex;
+                    WorldPoint at = current && landing != null ? landing : n.getWorldLocation();
+                    return herding.costFrom(at) + at.distanceTo(here) / 2.0 + (current ? 0 : WORTH_CHANGING)
+                            + (hasGivenUpOn(n.getIndex()) ? 10_000 : 0);
+                })).orElse(null);
         if (best != null && best.getIndex() != sheepIndex) {
             sheepIndex = best.getIndex();
+            lastMoveMade = null;
             stuck = 0;
             lastProd = System.currentTimeMillis();
         }
@@ -126,17 +131,16 @@ public class SheepHerder extends BaseQuest {
         }
         // Plan from where it will stop, while it is still on its way there.
         WorldPoint next = landing;
-        WorldPoint stand = herding.distanceLeft(next) <= Herding.NEAR
-                ? herding.standForLastPush(next, 1) : herding.standFor(next, here);
-        if (stand == null && !hasStopped(sheep)) {
+        Herding.Move move = herding.decide(from, next, lastMoveMade, here);
+        if (move == null && !hasStopped(sheep)) {
             sleepUntil(() -> hasStopped(sheep), 1_800);
             return true;
         }
-        if ((stand == null || stuck >= 2) && !hasGivenUpOn(sheep.getIndex())) {
+        if ((move == null || stuck >= 2) && !hasGivenUpOn(sheep.getIndex())) {
             giveUpOn(sheep, from);
             return true;
         }
-        if (stand == null || stuck >= 2) {
+        if (move == null || stuck >= 2) {
             // Nothing better around. It may still wander off by itself.
             log.info("Sheep at {} has no good push from {}, prodding it anyway", from, here);
             stuck = 0;
@@ -146,9 +150,10 @@ public class SheepHerder extends BaseQuest {
             landing = null;
             return true;
         }
-        int dx = next.getX() - stand.getX();
-        int dy = next.getY() - stand.getY();
-        if (!herding.isBehind(here, from, dx, dy)) {
+        WorldPoint stand = move.stand;
+        int dx = move.dx;
+        int dy = move.dy;
+        if (!move.prod) {
             if (stand.distanceTo(here) > 12) {
                 Rs2Walker.walkTo(stand, 1);
                 return false;
@@ -179,6 +184,7 @@ public class SheepHerder extends BaseQuest {
         }
         stuck = 0;
         lastProd = System.currentTimeMillis();
+        lastMoveMade = move;
         landing = herding.landing(at[1], dx, dy);
         log.info("Prodded the sheep from {}: {} towards {}, {} left", here, from, landing, herding.distanceLeft(landing));
         return true;

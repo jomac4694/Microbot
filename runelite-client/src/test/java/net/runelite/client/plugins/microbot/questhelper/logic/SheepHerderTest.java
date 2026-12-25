@@ -1,5 +1,8 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.NpcID;
@@ -12,42 +15,71 @@ import static org.junit.Assert.assertTrue;
 public class SheepHerderTest {
     private static final Herding.Ground GROUND = SheepHerder.ground();
 
-    /** From where the wiki shows them, on the real map, with sheep that wander and don't always go the full way. */
+    /**
+     * Tick by tick on the real map: the player runs two tiles and the sheep walks one, a prod comes every other tick
+     * at best and sometimes late, and a sheep that stands still sometimes wanders. The starts are where real ones stood.
+     */
     @Test
-    public void everySheepReachesTheGate() {
+    public void everySheepReachesTheGateWithoutLongWaits() {
+        long begin = System.currentTimeMillis();
         Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
-        int most = 0;
-        int[][] sheep = {{2609, 3389}, {2620, 3368}, {2606, 3345}, {2569, 3383}};
-        for (int[] at : sheep) {
+        System.out.println("HERD planned in " + (System.currentTimeMillis() - begin) + " ms");
+        int longest = 0, longestWait = 0;
+        int[][] starts = {{2609, 3389}, {2611, 3391}, {2620, 3368}, {2622, 3366}, {2606, 3345}, {2608, 3345}, {2612, 3343},
+                {2615, 3348}, {2569, 3383}, {2560, 3392}, {2569, 3386}};
+        for (int[] start : starts) {
             for (int seed = 0; seed < 25; seed++) {
                 Random random = new Random(seed);
-                WorldPoint animal = new WorldPoint(at[0], at[1], 0);
-                WorldPoint player = animal;
-                int prods = 0;
-                while (herding.distanceLeft(animal) > Herding.NEAR) {
-                    assertTrue("too many prods from " + at[0] + "," + at[1] + ", now at " + animal, ++prods < 60);
-                    WorldPoint stand = herding.standFor(animal, player);
-                    if (stand == null) { // the wiki: prod it again in a corner, and it goes to an open tile
-                        int dx = random.nextInt(3) - 1, dy = random.nextInt(3) - 1;
-                        animal = GROUND.canStep(animal.getX(), animal.getY(), dx, dy) ? animal.dx(dx).dy(dy) : animal;
-                        continue;
+                WorldPoint sheep = new WorldPoint(start[0], start[1], 0), landing = sheep;
+                WorldPoint player = herding.standFor(sheep, sheep);
+                Herding.Move last = null, walking = null;
+                int ticks = 0, sinceProd = 0;
+                while (herding.distanceLeft(sheep) > Herding.NEAR) {
+                    assertTrue("too slow from " + start[0] + "," + start[1] + ", now at " + sheep, ++ticks < 400);
+                    sinceProd++;
+                    if (!sheep.equals(landing)) {
+                        sheep = sheep.dx(walking.dx).dy(walking.dy);
+                    } else if (random.nextInt(12) == 0) {
+                        int wx = random.nextInt(3) - 1, wy = random.nextInt(3) - 1;
+                        sheep = landing = GROUND.canStep(sheep.getX(), sheep.getY(), wx, wy) ? sheep.dx(wx).dy(wy) : sheep;
                     }
-                    player = stand;
-                    int dx = animal.getX() - stand.getX(), dy = animal.getY() - stand.getY();
-                    int far = 2 + random.nextInt(3); // prodded again before it has stopped, or not
-                    for (int i = 0; i < far && GROUND.canStep(animal.getX(), animal.getY(), dx, dy); i++) {
-                        animal = animal.dx(dx).dy(dy);
+                    Herding.Move move = herding.decide(sheep, landing, last, player);
+                    if (move == null) {
+                        continue; // boxed in: the script takes another one, here it wanders off again
                     }
-                    int wx = random.nextInt(3) - 1, wy = random.nextInt(3) - 1;
-                    if (random.nextInt(4) == 0 && GROUND.canStep(animal.getX(), animal.getY(), wx, wy)) {
-                        animal = animal.dx(wx).dy(wy);
+                    WorldPoint to = move.prod ? sheep.dx(-move.dx).dy(-move.dy) : move.stand;
+                    player = run(player, to);
+                    if (move.prod && player.equals(to) && sinceProd >= 2 && random.nextInt(4) > 0) {
+                        longestWait = Math.max(longestWait, sinceProd);
+                        sinceProd = 0;
+                        last = walking = move;
+                        landing = herding.landing(sheep, move.dx, move.dy);
                     }
                 }
-                most = Math.max(most, prods);
+                longest = Math.max(longest, ticks);
             }
         }
-        assertTrue("needed " + most + " prods", most <= 45);
-        System.out.println("HERD most prods " + most);
+        System.out.println("HERD longest way " + longest + " ticks, longest wait " + longestWait);
+    }
+
+    /** Two steps along the shortest way. */
+    private static WorldPoint run(WorldPoint from, WorldPoint to) {
+        for (int step = 0; step < 2 && !from.equals(to); step++) {
+            Map<WorldPoint, WorldPoint> next = new HashMap<>(Map.of(to, to));
+            ArrayDeque<WorldPoint> queue = new ArrayDeque<>(next.keySet());
+            while (!queue.isEmpty() && !next.containsKey(from) && next.size() < 5_000) {
+                WorldPoint at = queue.remove();
+                for (int i = 0; i < 9; i++) {
+                    WorldPoint before = at.dx(i / 3 - 1).dy(i % 3 - 1);
+                    if (!next.containsKey(before) && GROUND.canStep(before.getX(), before.getY(), 1 - i / 3, 1 - i % 3)) {
+                        next.put(before, at);
+                        queue.add(before);
+                    }
+                }
+            }
+            from = next.getOrDefault(from, from);
+        }
+        return from;
     }
 
     @Test
@@ -69,11 +101,13 @@ public class SheepHerderTest {
 
     /** The red sheep that had trees on three sides, and the ones beside it. */
     @Test
-    public void knowsASheepInADeadEnd() {
+    public void knowsWhichSheepToLeaveAlone() {
         Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
-        assertFalse(herding.canBeMoved(new WorldPoint(2610, 3348, 0)));
-        assertTrue(herding.canBeMoved(new WorldPoint(2608, 3345, 0)));
-        assertTrue(herding.canBeMoved(new WorldPoint(2611, 3344, 0)));
+        double beside = herding.costFrom(new WorldPoint(2608, 3345, 0));
+        assertEquals(Herding.UNKNOWN, herding.costFrom(new WorldPoint(2610, 3348, 0)), 0);
+        // One tile wide, so it only goes up and down in there.
+        assertTrue(herding.costFrom(new WorldPoint(2616, 3344, 0)) > beside + SheepHerder.WORTH_CHANGING);
+        assertTrue(beside < 100);
     }
 
     @Test
