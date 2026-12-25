@@ -6,6 +6,7 @@ import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SheepHerderTest {
@@ -33,7 +34,7 @@ public class SheepHerderTest {
                     }
                     player = stand;
                     int dx = animal.getX() - stand.getX(), dy = animal.getY() - stand.getY();
-                    int far = 3 + random.nextInt(3);
+                    int far = 2 + random.nextInt(3); // prodded again before it has stopped, or not
                     for (int i = 0; i < far && GROUND.canStep(animal.getX(), animal.getY(), dx, dy); i++) {
                         animal = animal.dx(dx).dy(dy);
                     }
@@ -53,7 +54,26 @@ public class SheepHerderTest {
     public void theLastPushGoesTowardsTheGate() {
         Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
         assertEquals(new WorldPoint(2593, 3362, 0), herding.standForLastPush(new WorldPoint(2594, 3362, 0), 1));
-        assertEquals(new WorldPoint(2592, 3365, 0), herding.standForLastPush(new WorldPoint(2593, 3364, 0), 1));
+        assertEquals(new WorldPoint(2593, 3365, 0), herding.standForLastPush(new WorldPoint(2593, 3364, 0), 1));
+    }
+
+    /** As the real sheep did: prodding from a corner turned into a straight push. */
+    @Test
+    public void onlyPushesStraight() {
+        Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
+        for (WorldPoint sheep : new WorldPoint[]{new WorldPoint(2574, 3392, 0), new WorldPoint(2580, 3387, 0), new WorldPoint(2561, 3389, 0)}) {
+            WorldPoint stand = herding.standFor(sheep, sheep);
+            assertEquals(1, Math.abs(sheep.getX() - stand.getX()) + Math.abs(sheep.getY() - stand.getY()));
+        }
+    }
+
+    @Test
+    public void prodsAgainFromStraightBehind() {
+        Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
+        WorldPoint sheep = new WorldPoint(2566, 3392, 0);
+        assertTrue(herding.isBehind(new WorldPoint(2561, 3392, 0), sheep, 1, 0));
+        assertFalse(herding.isBehind(new WorldPoint(2561, 3391, 0), sheep, 1, 0));
+        assertFalse(herding.isBehind(new WorldPoint(2570, 3392, 0), sheep, 1, 0));
     }
 
     @Test

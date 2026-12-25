@@ -12,6 +12,7 @@ import net.runelite.client.plugins.microbot.api.npc.models.Rs2NpcModel;
 import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
 import net.runelite.client.plugins.microbot.shortestpath.pathfinder.CollisionMap;
 import net.runelite.client.plugins.microbot.shortestpath.pathfinder.SplitFlagMap;
+import net.runelite.client.plugins.microbot.ScriptPauseController;
 import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
 import net.runelite.client.plugins.microbot.util.equipment.Rs2Equipment;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
@@ -31,6 +32,7 @@ public class SheepHerder extends BaseQuest {
     private Herding herding;
     private int sheepIndex = -1;
     private int stuck;
+    private WorldPoint landing;
 
     @Override
     public boolean executeCustomLogic() {
@@ -58,8 +60,18 @@ public class SheepHerder extends BaseQuest {
             return true; // too far away to see: Quest Helper walks there
         }
         Rs2Walker.clearWalkingRoute("quest-helper:herding");
-        prod(sheep);
+        // A sheep runs home when the next prod takes too long, so stay on it between Quest Helper's rounds.
+        long end = System.currentTimeMillis() + 20_000;
+        landing = null;
+        while (sheep != null && System.currentTimeMillis() < end && mayGoOn() && prod(sheep)) {
+            sheep = sheep(colour);
+        }
         return false;
+    }
+
+    private static boolean mayGoOn() {
+        return !Thread.currentThread().isInterrupted() && !Microbot.pauseAllScripts.get()
+                && !ScriptPauseController.isPaused() && !Rs2Dialogue.isInDialogue();
     }
 
     /** Microbot's map has the gate open, but the way through the pen is shut. */
@@ -83,37 +95,60 @@ public class SheepHerder extends BaseQuest {
         return best;
     }
 
-    private void prod(Rs2NpcModel sheep) {
+    /** One move: prod it, or get to the side it has to be prodded from. False to let Quest Helper have a look. */
+    private boolean prod(Rs2NpcModel sheep) {
         WorldPoint from = sheep.getWorldLocation();
         WorldPoint here = Rs2Player.getWorldLocation();
-        WorldPoint stand = herding.distanceLeft(from) <= Herding.NEAR
-                ? herding.standForLastPush(from, 1) : herding.standFor(from, here);
+        if (landing == null || !sheep.isMoving()) {
+            landing = from;
+        }
+        // Plan from where it will stop, while it is still on its way there.
+        WorldPoint next = landing;
+        WorldPoint stand = herding.distanceLeft(next) <= Herding.NEAR
+                ? herding.standForLastPush(next, 1) : herding.standFor(next, here);
         if (stand == null || stuck >= 3) {
             // Any prod moves it, and from its new place there may be a way.
             log.info("Sheep at {} has no good push from {}, prodding it anyway", from, here);
             stuck = 0;
-        } else if (!stand.equals(here)) {
+            sheep.click("Prod");
+            sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 2_400);
+            landing = null;
+            return true;
+        }
+        int dx = next.getX() - stand.getX();
+        int dy = next.getY() - stand.getY();
+        if (!herding.isBehind(here, from, dx, dy)) {
             if (stand.distanceTo(here) > 12) {
                 Rs2Walker.walkTo(stand, 1);
-                return;
+                return false;
             }
-            Rs2Walker.walkFastCanvas(stand);
-            // The sheep wanders, so look again as soon as it has moved.
-            sleepUntil(() -> stand.equals(Rs2Player.getWorldLocation()) || !from.equals(sheep.getWorldLocation()),
-                    600 * (stand.distanceTo(here) + 3));
-            return;
+            if (!stand.equals(here)) {
+                Rs2Walker.walkFastCanvas(stand);
+            }
+            sleepUntil(() -> herding.isBehind(Rs2Player.getWorldLocation(), sheep.getWorldLocation(), dx, dy)
+                    || !sheep.isMoving() && !next.equals(sheep.getWorldLocation()), 600 * (stand.distanceTo(here) / 2 + 2));
+            return true;
         }
         if (!sheep.click("Prod")) {
             stuck++;
-            return;
+            return true;
         }
-        if (!sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 2_400)) {
+        // Coming straight from behind, the click itself brings the player there, even while the sheep walks on.
+        WorldPoint[] at = {from};
+        boolean prodded = sleepUntil(() -> {
+            WorldPoint now = sheep.getWorldLocation();
+            boolean moved = !now.equals(at[0]);
+            at[0] = now;
+            return moved && now.distanceTo(Rs2Player.getWorldLocation()) <= 2;
+        }, 600 * (from.distanceTo(here) / 2 + 3));
+        if (!prodded) {
             stuck++;
-            return;
+            return true;
         }
-        sleepUntil(() -> !sheep.isMoving(), 3_600);
-        log.info("Prodded the sheep from {}: {} to {}, {} left", stand, from, sheep.getWorldLocation(),
-                herding.distanceLeft(sheep.getWorldLocation()));
+        stuck = 0;
+        landing = herding.landing(at[0], dx, dy);
+        log.info("Prodded the sheep from {}: {} towards {}, {} left", here, from, landing, herding.distanceLeft(landing));
+        return true;
     }
 
     static int colourOf(String step) {
