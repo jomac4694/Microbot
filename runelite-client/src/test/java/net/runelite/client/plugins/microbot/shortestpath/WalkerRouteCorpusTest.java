@@ -1175,4 +1175,21 @@ public class WalkerRouteCorpusTest {
         assertTrue("a Heroes' Quest finisher must enter through the guild entrance door",
                 selectsTransport(pathfinder, WalkerRouteCorpusTest::isHeroesGuildEntrance));
     }
+
+    /** Tree Gnome Village: the crumbled wall only lets you in, and the south door only lets you out. */
+    @Test
+    public void khazardStrongholdIsEnteredByTheWallAndLeftByTheDoor() {
+        PathfinderConfig config = configWith(transport -> unrestricted(transport) || transport.getObjectId() == 2185);
+        WorldPoint inside = new WorldPoint(2509, 3254, 0);
+        WorldPoint outside = new WorldPoint(2509, 3252, 0);
+
+        Pathfinder in = runPathfinder(config, outside, inside);
+        assertTrue(arrives(in.getPath(), inside, 0));
+        assertTrue("the wall is the only way in", selectsTransportObject(in, 2185));
+
+        Pathfinder out = runPathfinder(config, inside, outside);
+        assertTrue(arrives(out.getPath(), outside, 0));
+        assertFalse("nobody gets over the wall from inside", selectsTransportObject(out, 2185));
+        assertTrue("the south door is the way out", out.getPath().contains(new WorldPoint(2502, 3250, 0)));
+    }
 }
