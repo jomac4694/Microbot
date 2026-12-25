@@ -1,6 +1,8 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.coords.WorldArea;
@@ -37,6 +39,7 @@ public class SheepHerder extends BaseQuest {
     private WorldPoint lastPlace;
     private long lastMove;
     private long lastProd;
+    private final Map<Integer, Long> givenUp = new HashMap<>();
 
     @Override
     public boolean executeCustomLogic() {
@@ -91,6 +94,8 @@ public class SheepHerder extends BaseQuest {
                 .where(n -> n.getId() == colour && herding.distanceLeft(n.getWorldLocation()) < Integer.MAX_VALUE)
                 .toList().stream()
                 .min(Comparator.comparingInt(n -> (n.getIndex() == sheepIndex ? 0 : 1_000)
+                        + (hasGivenUpOn(n.getIndex()) ? 100_000 : 0)
+                        + (n.getIndex() == sheepIndex || herding.canBeMoved(n.getWorldLocation()) ? 0 : 10_000)
                         + herding.distanceLeft(n.getWorldLocation()) + n.getWorldLocation().distanceTo(here))).orElse(null);
         if (best != null && best.getIndex() != sheepIndex) {
             sheepIndex = best.getIndex();
@@ -113,7 +118,9 @@ public class SheepHerder extends BaseQuest {
             log.info("Prodding the sheep at {} from {}, {}", from, here, atGate ? "it is at the gate" : "it has waited too long");
             lastProd = System.currentTimeMillis();
             sheep.click("Prod");
-            sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 1_800);
+            if (!sleepUntil(() -> !from.equals(sheep.getWorldLocation()), 1_800) && !atGate) {
+                giveUpOn(sheep, from);
+            }
             landing = null;
             return true;
         }
@@ -121,8 +128,16 @@ public class SheepHerder extends BaseQuest {
         WorldPoint next = landing;
         WorldPoint stand = herding.distanceLeft(next) <= Herding.NEAR
                 ? herding.standForLastPush(next, 1) : herding.standFor(next, here);
-        if (stand == null || stuck >= 3) {
-            // Any prod moves it, and from its new place there may be a way.
+        if (stand == null && !hasStopped(sheep)) {
+            sleepUntil(() -> hasStopped(sheep), 1_800);
+            return true;
+        }
+        if ((stand == null || stuck >= 2) && !hasGivenUpOn(sheep.getIndex())) {
+            giveUpOn(sheep, from);
+            return true;
+        }
+        if (stand == null || stuck >= 2) {
+            // Nothing better around. It may still wander off by itself.
             log.info("Sheep at {} has no good push from {}, prodding it anyway", from, here);
             stuck = 0;
             lastProd = System.currentTimeMillis();
@@ -167,6 +182,18 @@ public class SheepHerder extends BaseQuest {
         landing = herding.landing(at[1], dx, dy);
         log.info("Prodded the sheep from {}: {} towards {}, {} left", here, from, landing, herding.distanceLeft(landing));
         return true;
+    }
+
+    /** The quest needs only one sheep of each colour, so another one will do. */
+    private void giveUpOn(Rs2NpcModel sheep, WorldPoint at) {
+        log.info("The sheep at {} won't move, trying another one", at);
+        givenUp.put(sheep.getIndex(), System.currentTimeMillis() + 60_000);
+        stuck = 0;
+        landing = null;
+    }
+
+    private boolean hasGivenUpOn(int index) {
+        return givenUp.getOrDefault(index, 0L) > System.currentTimeMillis();
     }
 
     /** By its place, not by how it looks: standing still for two game ticks. */

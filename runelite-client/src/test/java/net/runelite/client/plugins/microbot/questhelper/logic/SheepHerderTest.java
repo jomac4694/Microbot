@@ -67,6 +67,15 @@ public class SheepHerderTest {
         }
     }
 
+    /** The red sheep that had trees on three sides, and the ones beside it. */
+    @Test
+    public void knowsASheepInADeadEnd() {
+        Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);
+        assertFalse(herding.canBeMoved(new WorldPoint(2610, 3348, 0)));
+        assertTrue(herding.canBeMoved(new WorldPoint(2608, 3345, 0)));
+        assertTrue(herding.canBeMoved(new WorldPoint(2611, 3344, 0)));
+    }
+
     @Test
     public void prodsAgainFromStraightBehind() {
         Herding herding = new Herding(GROUND, SheepHerder.GATE, SheepHerder.RANGE);

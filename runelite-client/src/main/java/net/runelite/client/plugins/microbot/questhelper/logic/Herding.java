@@ -122,6 +122,12 @@ class Herding {
         return new WorldPoint(x, y, animal.getPlane());
     }
 
+    /** False in a dead end, where every side to prod it from is closed or has something behind it. */
+    boolean canBeMoved(WorldPoint animal) {
+        return IntStream.range(0, PUSH_WAYS).anyMatch(i -> canPush(animal, WAYS[i])
+                && !landing(animal, WAYS[i][0], WAYS[i][1]).equals(animal));
+    }
+
     int distanceLeft(WorldPoint animal) {
         return toGoal.getOrDefault(animal, Integer.MAX_VALUE);
     }
