@@ -1,0 +1,237 @@
+package net.runelite.client.plugins.microbot.questhelper.logic;
+
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldArea;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.client.plugins.microbot.Microbot;
+import net.runelite.client.plugins.microbot.api.npc.models.Rs2NpcModel;
+import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
+import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
+import net.runelite.client.plugins.microbot.util.grounditem.Rs2GroundItem;
+import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
+import net.runelite.client.plugins.microbot.util.inventory.Rs2ItemModel;
+import net.runelite.client.plugins.microbot.util.player.Rs2Player;
+import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
+import net.runelite.client.plugins.microbot.util.widget.Rs2Widget;
+
+import static net.runelite.client.plugins.microbot.util.Global.sleep;
+import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
+
+/**
+ * Witch's House: the steps that take more than one click or need the witch to look the other way.
+ */
+public class WitchsHouse extends BaseQuest {
+    private static final int MOUSE = 4000;
+    private static final int READ_DIARY = 5;
+    private static final WorldPoint MOUSE_HOLE = new WorldPoint(2903, 3466, 0);
+    private static final WorldArea HOUSE = new WorldArea(2901, 3466, 7, 11, 0);
+    private static final WorldArea SHED = new WorldArea(2934, 3459, 4, 8, 0);
+
+    private WitchGarden garden;
+    private WorldPoint witchBefore;
+    private int heading = 1;
+
+    @Override
+    public boolean executeCustomLogic() {
+        QuestStep current = getQuestHelperPlugin().getSelectedQuest().getCurrentStep();
+        QuestStep step = current == null ? null : current.getActiveStep();
+        WorldPoint at = Rs2Player.getWorldLocation();
+        if (step == null || step.getText() == null || at == null) {
+            return true;
+        }
+        String text = String.join(" ", step.getText());
+        if (text.startsWith("Use the cheese on the mouse hole")) {
+            return finishTalking() && feedTheMouse();
+        }
+        if (text.startsWith("Pick up the witch's diary")) {
+            return readTheDiary();
+        }
+        if (text.startsWith("Enter the garden and sneak")) {
+            return finishTalking() && sneakTo(WitchGarden.FOUNTAIN, at);
+        }
+        if (text.startsWith("Use the shed key") || text.startsWith("Enter the shed")) {
+            return finishTalking() && sneakTo(WitchGarden.SHED_DOOR, at);
+        }
+        if (text.startsWith("Pick up the ball") || text.startsWith("If an experiment hasn't spawned")) {
+            return finishTalking() && takeTheBall();
+        }
+        if (text.startsWith("Return the ball to the boy")) {
+            return leaveWithTheBall(at);
+        }
+        return true;
+    }
+
+    /** False while a message is open: these steps stop at each one, and nothing else clicks it away. */
+    private boolean finishTalking() {
+        if (Rs2Dialogue.hasContinue()) {
+            Rs2Dialogue.clickContinue();
+            sleepUntil(() -> !Rs2Dialogue.hasContinue(), 1_200);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean feedTheMouse() {
+        Rs2NpcModel mouse = mouse();
+        if (mouse == null) {
+            if (!Rs2Inventory.contains(ItemID.CHEESE)) {
+                return true;
+            }
+            if (Rs2Player.getWorldLocation().distanceTo(MOUSE_HOLE) > 1) {
+                Rs2Walker.walkTo(MOUSE_HOLE, 0);
+                return false;
+            }
+            Rs2Inventory.drop(ItemID.CHEESE);
+            sleepUntil(() -> mouse() != null || Rs2Dialogue.hasContinue(), 5_000);
+            return false;
+        }
+        int before = Microbot.getVarbitPlayerValue(VarPlayerID.BALLQUEST);
+        Rs2Inventory.use(ItemID.MAGNET);
+        if (sleepUntil(Rs2Inventory::isItemSelected, 1_000)) {
+            mouse.click();
+            sleepUntil(() -> Rs2Dialogue.hasContinue() || Microbot.getVarbitPlayerValue(VarPlayerID.BALLQUEST) != before, 4_000);
+        }
+        return false;
+    }
+
+    private static Rs2NpcModel mouse() {
+        return Microbot.getRs2NpcCache().query().withId(MOUSE).nearest(10);
+    }
+
+    /** The quest moves on once every page has been turned. */
+    private boolean readTheDiary() {
+        if (Rs2Widget.isWidgetVisible(InterfaceID.Book.UNIVERSE)) {
+            for (int page = 0; page < 15 && Rs2Widget.isWidgetVisible(InterfaceID.Book.PAGE_RIGHT_BUTTON)
+                    && Microbot.getVarbitPlayerValue(VarPlayerID.BALLQUEST) < READ_DIARY; page++) {
+                Rs2Widget.clickWidget(InterfaceID.Book.PAGE_RIGHT_BUTTON);
+                sleep(600, 750); // a page turns once every game tick
+            }
+            Rs2Widget.clickWidget(InterfaceID.Book.CLOSE_BUTTON);
+            sleepUntil(() -> !Rs2Widget.isWidgetVisible(InterfaceID.Book.UNIVERSE), 1_200);
+            return false;
+        }
+        if (!finishTalking()) {
+            return false;
+        }
+        if (!Rs2Inventory.contains(ItemID.WITCHES_DIARY)) {
+            return true;
+        }
+        Rs2Inventory.interact(ItemID.WITCHES_DIARY, "Read");
+        sleepUntil(() -> Rs2Widget.isWidgetVisible(InterfaceID.Book.UNIVERSE), 2_000);
+        return false;
+    }
+
+    private boolean takeTheBall() {
+        if (Rs2Inventory.contains(ItemID.BALL) || !Rs2GroundItem.exists(ItemID.BALL, 12)) {
+            return true;
+        }
+        Rs2GroundItem.interact(ItemID.BALL, "Take", 12);
+        sleepUntil(() -> Rs2Inventory.contains(ItemID.BALL) || Rs2Dialogue.hasContinue() || Rs2Player.isInCombat(), 4_000);
+        return false;
+    }
+
+    /** With a teleport there is no need to pass the witch again. */
+    private boolean leaveWithTheBall(WorldPoint at) {
+        if (!SHED.contains(at) && WitchGarden.indexOf(at) < 0) {
+            return true;
+        }
+        if (Rs2Inventory.contains(ItemID.POH_TABLET_FALADORTELEPORT)) {
+            Rs2Inventory.interact(ItemID.POH_TABLET_FALADORTELEPORT, "Break");
+            sleepUntil(() -> Rs2Player.getWorldLocation().distanceTo(at) > 30, 6_000);
+            return false;
+        }
+        if (SHED.contains(at)) {
+            Rs2Walker.walkTo(WitchGarden.ROUTE.get(WitchGarden.SHED_DOOR), 0);
+            return false;
+        }
+        return sneakTo(WitchGarden.HOUSE_DOOR, at);
+    }
+
+    /** True once it is there, so that Quest Helper can do what the step says. */
+    private boolean sneakTo(int goal, WorldPoint at) {
+        int here = WitchGarden.indexOf(at);
+        if (here < 0) {
+            if (HOUSE.contains(at)) {
+                Rs2Walker.walkTo(WitchGarden.ROUTE.get(1), 0); // out through the back door, behind the first hedge
+                return false;
+            }
+            return true;
+        }
+        if (here == goal) {
+            return true;
+        }
+        if (Rs2Player.getRunEnergy() < 35) {
+            // On foot there is no way past the gaps in time.
+            Rs2ItemModel potion = Rs2Inventory.items(i -> i.getName().startsWith("Stamina potion")).findFirst().orElse(null);
+            if (potion != null) {
+                Rs2Inventory.interact(potion, "Drink");
+                sleepUntil(() -> Rs2Player.getRunEnergy() >= 35, 1_800);
+            }
+        }
+        Rs2NpcModel witch = Microbot.getRs2NpcCache().query().withId(NpcID.NORA_T_HAGG).nearest(60);
+        if (garden == null) {
+            boolean[][][] seen = Microbot.getClientThread().runOnClientThreadOptional(WitchsHouse::lookFromEverywhere).orElse(null);
+            if (seen == null) {
+                return false;
+            }
+            garden = new WitchGarden(seen);
+        }
+        WorldPoint witchAt = witch == null ? null : witch.getWorldLocation();
+        if (witchAt != null && witchBefore != null && witchAt.getX() != witchBefore.getX()) {
+            heading = Integer.signum(witchAt.getX() - witchBefore.getX());
+        }
+        boolean sawHerWalk = witchBefore != null;
+        witchBefore = witchAt;
+        if (witchAt != null && !sawHerWalk) {
+            sleep(650); // one look isn't enough to know which way she is going
+            return false;
+        }
+        int speed = Rs2Player.getRunEnergy() > 15 ? 2 : 1;
+        int stop = garden.next(here, goal, witchAt, heading, speed);
+        if (stop == here) {
+            Microbot.status = "Hiding from the witch";
+            sleepUntil(() -> !witchAtSamePlace(witchAt), 700); // look again once a game tick
+            return false;
+        }
+        // Changing course halfway is what gets one seen, so finish each dash.
+        WorldPoint tile = WitchGarden.ROUTE.get(stop);
+        Rs2Walker.walkFastCanvas(tile);
+        sleepUntil(() -> tile.equals(Rs2Player.getWorldLocation()), (Math.abs(stop - here) / speed + 3) * 600);
+        witchBefore = null; // she may have turned round meanwhile
+        return false;
+    }
+
+    private static boolean witchAtSamePlace(WorldPoint before) {
+        Rs2NpcModel witch = Microbot.getRs2NpcCache().query().withId(NpcID.NORA_T_HAGG).nearest(60);
+        return witch == null ? before == null : witch.getWorldLocation().equals(before);
+    }
+
+    /** What the witch can see from each of her tiles, or null while part of the garden isn't loaded. */
+    private static boolean[][][] lookFromEverywhere() {
+        WorldView view = Microbot.getClient().getTopLevelWorldView();
+        int width = WitchGarden.EAST - WitchGarden.WEST + 1;
+        int height = WitchGarden.NORTH - WitchGarden.SOUTH + 1;
+        boolean[][][] seen = new boolean[WitchGarden.ROUTE.size()][width][height];
+        for (int i = 0; i < seen.length; i++) {
+            WorldPoint tile = WitchGarden.ROUTE.get(i);
+            if (LocalPoint.fromWorld(view, tile) == null) {
+                return null;
+            }
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) {
+                    WorldPoint witch = new WorldPoint(WitchGarden.WEST + x, WitchGarden.SOUTH + y, 0);
+                    if (LocalPoint.fromWorld(view, witch) == null) {
+                        return null;
+                    }
+                    seen[i][x][y] = witch.toWorldArea().hasLineOfSightTo(view, tile);
+                }
+            }
+        }
+        return seen;
+    }
+}

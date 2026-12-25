@@ -15,6 +15,8 @@ public class QuestRegistry {
         QUEST_MAP.put(Quest.ROMEO__JULIET.getId(), new RomeoAndJuliet());
         QUEST_MAP.put(Quest.RUNE_MYSTERIES.getId(), new RuneMysteries());
         QUEST_MAP.put(Quest.PIRATES_TREASURE.getId(), new PiratesTreasure());
+        QUEST_MAP.put(Quest.WITCHS_HOUSE.getId(), new WitchsHouse());
+        QUEST_MAP.put(Quest.WATERFALL_QUEST.getId(), new WaterfallQuest());
 
     }
 
