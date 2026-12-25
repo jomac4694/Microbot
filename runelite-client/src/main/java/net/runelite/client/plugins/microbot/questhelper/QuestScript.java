@@ -2091,7 +2091,8 @@ public class QuestScript extends Script {
             Rs2Walker.clearWalkingRoute("quest-helper:npc-step-visible-interact");
 
             // Whole word only: "killer's knife" (Misthalin Mystery) is not a kill step, "killing" is.
-            if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())) {
+            if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())
+                    && (npc.isAttackingPlayer() || !talksFirst(step.getText()))) {
                 if (walkToSafeSpot(step, npc)) {
                     return true;
                 }
@@ -2188,6 +2189,14 @@ public class QuestScript extends Script {
     static WorldPoint safeSpotFor(List<WorldPoint> spots, WorldPoint here) {
         return spots.stream().filter(s -> s.getPlane() == here.getPlane() && s.distanceTo(here) <= 15)
                 .min(Comparator.comparingInt(s -> s.distanceTo(here))).orElse(null);
+    }
+
+    /**
+     * "Talk to the Mercenary Captain. When he attacks you, kill him for a key.": attacking him before he does gets
+     * the player thrown out.
+     */
+    static boolean talksFirst(List<String> stepText) {
+        return stepText != null && !stepText.isEmpty() && stepText.get(0) != null && stepText.get(0).startsWith("Talk to ");
     }
 
     static boolean attacksNpc(List<String> stepText, int iconItemId, String npcName) {
@@ -2454,7 +2463,8 @@ public class QuestScript extends Script {
         if ((walked == WalkerState.ARRIVED || walked == WalkerState.UNREACHABLE) && !isIterationCancelled()
                 && isWrongSide(NPC_KEY + npc.getIndex(), Rs2Player.getWorldLocation())) {
             wrongSideArrivals = 0;
-            if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())) {
+            if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())
+                    && (npc.isAttackingPlayer() || !talksFirst(step.getText()))) {
                 return;
             }
             Microbot.log("Quest helper: something is in the way, letting the game find a way round");

@@ -99,4 +99,12 @@ public class QuestScriptNpcUseItemTest
 		};
 		assertFalse(QuestScript.isUnautomatedStep(step, null, false));
 	}
+
+	@Test
+	public void talksToSomeoneWhoOnlyFightsAfterwards()
+	{
+		assertTrue(QuestScript.talksFirst(Collections.singletonList(
+			"Talk to the Mercenary Captain outside the Desert Mining Camp. When he attacks you, kill him for a key.")));
+		assertFalse(QuestScript.talksFirst(Collections.singletonList("Kill the Mercenary Captain.")));
+	}
 }
