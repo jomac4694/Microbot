@@ -24,6 +24,7 @@ public class CatCareScript extends Script implements BlockingEvent {
     private CatCareConfig config;
     private long stretched;
     private WorldPoint home;
+    private WorldPoint last;
 
     public boolean run(CatCareConfig config) {
         this.config = config;
@@ -42,11 +43,19 @@ public class CatCareScript extends Script implements BlockingEvent {
     }
 
     private void stayAwake() {
-        Microbot.status = "Raising the kitten";
         WorldPoint at = Rs2Player.getWorldLocation();
-        if (at == null || System.currentTimeMillis() - stretched < STRETCH_MS) {
+        if (at == null) {
             return;
         }
+        // A training plugin may be playing meanwhile, and that moves by itself or makes something.
+        if (!at.equals(last) || Rs2Player.isAnimating()) {
+            last = at;
+            stretched = System.currentTimeMillis();
+        }
+        if (System.currentTimeMillis() - stretched < STRETCH_MS) {
+            return;
+        }
+        Microbot.status = "Raising the kitten";
         stretched = System.currentTimeMillis();
         if (home == null || home.distanceTo(at) > 5) {
             home = at;

@@ -11,7 +11,7 @@ public interface CatCareConfig extends Config {
     @ConfigItem(
             keyName = "raise",
             name = "Raise the kitten now",
-            description = "Stay here with the kitten from your bag until it is a grown cat. Only while no quest is played.",
+            description = "Let the kitten from your bag follow until it is a grown cat, while you stand still or train. Not used while Quest Helper plays.",
             position = 0
     )
     default boolean raise() {
