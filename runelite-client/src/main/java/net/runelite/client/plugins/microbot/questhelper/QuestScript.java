@@ -518,6 +518,10 @@ public class QuestScript extends Script {
         return longCooldown ? WAIT_FOR_THE_REST_MS : usual;
     }
 
+    static int nextItemToUse(int icon, int highlightedAndCarried) {
+        return highlightedAndCarried == -1 ? icon : highlightedAndCarried;
+    }
+
     private String lastError;
 
     private void noteError(Throwable error) {
@@ -735,6 +739,11 @@ public class QuestScript extends Script {
 
 			if (hasNotedVersionInInventory(itemRequirement)) {
 				needsUnnoting.add(itemRequirement);
+				continue;
+			}
+
+			// Hidden once it has done its job, such as Sheep Herder's bones that are burned already.
+			if (!isRequirementShown(itemRequirement)) {
 				continue;
 			}
 
@@ -2325,6 +2334,10 @@ public class QuestScript extends Script {
             // elsewhere a highlight can be a mere reminder (e.g. Mountain Daughter's rope when climbing
             // the rocks), and some steps reuse another step's "use ... on" text (The Dig Site ladder).
             itemId = highlightedCarriedItemId(step);
+        }
+        if (itemId != -1 && !Rs2Inventory.hasItem(itemId)) {
+            // One icon can stand for several items to use in turn (Sheep Herder: four sets of bones to burn).
+            itemId = nextItemToUse(itemId, highlightedCarriedItemId(step));
         }
 
         List<Rs2TileObjectModel> stepObjects = step.getObjects().stream()
