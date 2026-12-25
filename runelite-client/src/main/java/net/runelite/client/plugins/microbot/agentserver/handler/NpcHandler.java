@@ -159,6 +159,7 @@ public class NpcHandler extends AgentHandler {
 		map.put("healthRatio", npc.getHealthRatio());
 		map.put("healthScale", npc.getHealthScale());
 		map.put("interacting", npc.isInteracting());
+		map.put("attackingPlayer", npc.isAttackingPlayer());
 		map.put("distance", npc.getDistanceFromPlayer());
 		// Which way it faces and whether it is walking. Needed to diagnose follow/stealth steps, where
 		// the rule is literally "he turns round and looks" — without these the only signals available
