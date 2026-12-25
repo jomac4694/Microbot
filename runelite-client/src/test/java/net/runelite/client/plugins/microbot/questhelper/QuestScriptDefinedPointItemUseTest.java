@@ -57,6 +57,18 @@ public class QuestScriptDefinedPointItemUseTest
 	}
 
 	@Test
+	public void takesWhatFitsOfWhatIsHandedOverInParts()
+	{
+		int priest = net.runelite.api.Quest.PRIEST_IN_PERIL.getId();
+		int demon = net.runelite.api.Quest.DEMON_SLAYER.getId();
+		assertTrue(QuestScript.isHandedOverInParts(priest, net.runelite.api.gameval.ItemID.BLANKRUNE_HIGH));
+		assertTrue(QuestScript.isHandedOverInParts(demon, net.runelite.api.gameval.ItemID.BONES));
+		assertFalse(QuestScript.isHandedOverInParts(priest, net.runelite.api.gameval.ItemID.BONES));
+		org.junit.Assert.assertEquals(18, QuestScript.partToTake(50, 60, 18));
+		org.junit.Assert.assertEquals(7, QuestScript.partToTake(25, 7, 18));
+	}
+
+	@Test
 	public void anErrorDoesNotEndTheLoop()
 	{
 		new QuestScript().runTracked(() ->

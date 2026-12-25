@@ -43,6 +43,14 @@ public class QuestPrayerScriptTest {
     }
 
     @Test
+    public void protectsFromTheGuardianAndTheBlackKnights() {
+        check(true, Quest.PRIEST_IN_PERIL, "Kill the Temple Guardian (level 30).", 3405, 9901);
+        check(false, Quest.PRIEST_IN_PERIL, "Speak to King Roald in Varrock Castle.", 3222, 3473);
+        check(true, Quest.BLACK_KNIGHTS_FORTRESS, "Push the wall to enter a secret room.", 3016, 3514);
+        check(false, Quest.BLACK_KNIGHTS_FORTRESS, "Speak to Sir Amik Varze", 2959, 3339);
+    }
+
+    @Test
     public void copesWithNoPosition() {
         assertFalse(QuestPrayerScript.isDangerous(Quest.WATERFALL_QUEST.getId(), "", null));
     }

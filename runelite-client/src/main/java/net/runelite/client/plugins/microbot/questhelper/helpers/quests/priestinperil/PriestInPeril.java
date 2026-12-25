@@ -205,7 +205,8 @@ public class PriestInPeril extends BasicQuestHelper
 		goldenKeyHighlighted.setHighlightInInventory(true);
 		rangedMagedGear = new ItemRequirement("Combat gear, ranged or mage to safespot", -1, -1).isNotConsumed();
 		rangedMagedGear.setDisplayItemId(BankSlotIcons.getRangedCombatGear());
-		lotsOfRuneEssence = new ItemRequirement("As much essence as you can carry, you'll need to bring 50 UNNOTED in total", ItemID.BLANKRUNE_HIGH, -1);
+		lotsOfRuneEssence = new ItemRequirement("As much essence as you can carry, you'll need to bring 50 UNNOTED in total", ItemID.BLANKRUNE_HIGH, 50);
+		lotsOfRuneEssence.addAlternates(ItemID.BLANKRUNE);
 		murkyWater = new ItemRequirement("Murky water", ItemID.BUCKET_MURKYWATER);
 		murkyWater.addAlternates(ItemID.BUCKET_BLESSEDWATER);
 		ironKey = new ItemRequirement("Iron key", ItemID.PIPKEY_IRON);

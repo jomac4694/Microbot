@@ -36,6 +36,9 @@ public class QuestPrayerScript extends Script {
     private static final Pattern CALM = Pattern.compile("pillars|chalice", Pattern.CASE_INSENSITIVE);
 
     private static final Map<Quest, List<Fight>> FIGHTS = Map.of(
+            Quest.PRIEST_IN_PERIL, List.of(new Fight("temple guardian", new WorldPoint(3405, 9901, 0), 10)),
+            // Black Knights attack on the way in and inside, on every floor
+            Quest.BLACK_KNIGHTS_FORTRESS, List.of(new Fight("", new WorldPoint(3020, 3514, 0), 18)),
             Quest.WITCHS_HOUSE, List.of(new Fight("kill all four|attempt to pick up the ball", null, 0)),
             Quest.FIGHT_ARENA, List.of(new Fight("cell door|sammy|kill the|kill bouncer|general khazard",
                     new WorldPoint(2600, 3155, 0), 30)),

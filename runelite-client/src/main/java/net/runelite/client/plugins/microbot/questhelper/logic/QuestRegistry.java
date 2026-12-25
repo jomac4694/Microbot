@@ -19,6 +19,7 @@ public class QuestRegistry {
         QUEST_MAP.put(Quest.WATERFALL_QUEST.getId(), new WaterfallQuest());
         QUEST_MAP.put(Quest.THE_TOURIST_TRAP.getId(), new TouristTrap());
         QUEST_MAP.put(Quest.SHEEP_HERDER.getId(), new SheepHerder());
+        QUEST_MAP.put(Quest.PRIEST_IN_PERIL.getId(), new PriestInPeril());
 
     }
 

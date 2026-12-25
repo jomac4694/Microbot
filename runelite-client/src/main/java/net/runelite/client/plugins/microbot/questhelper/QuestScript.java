@@ -1013,7 +1013,7 @@ public class QuestScript extends Script {
 				}
 			}
 
-			if (bestBankCount >= needed) {
+			if (bestBankCount >= needed || bestBankCount > 0 && isHandedOverInParts(ir)) {
 				fromBank.add(ir);
 				bankWithdrawId.put(ir, bestBankId);
 			} else {
@@ -1117,6 +1117,14 @@ public class QuestScript extends Script {
 			return true;
 		}
 
+		if (fromBank.stream().anyMatch(this::isHandedOverInParts)
+				&& getQuestHelperPlugin().getSelectedQuest().getQuest().getId() == Quest.PRIEST_IN_PERIL.getId()) {
+			// The fights are over by now, so make room for the essence and save trips
+			Rs2Bank.depositAllExcept(item -> item.getName() != null
+					&& item.getName().toLowerCase().matches("coins|.*teleport.*|stamina potion.*"));
+			sleepUntil(() -> Rs2Inventory.emptySlotCount() > 20, 2_000);
+		}
+
 		boolean bankWithdrawalMissed = false;
 		for (ItemRequirement ir : fromBank) {
 			if (isIterationCancelled()) {
@@ -1129,6 +1137,9 @@ public class QuestScript extends Script {
 			int qty = remainingQuantityNeeded(ir);
 			if (qty <= 0) {
 				continue;
+			}
+			if (isHandedOverInParts(ir)) {
+				qty = partToTake(qty, Rs2Bank.count(idToWithdraw), Rs2Inventory.emptySlotCount());
 			}
 			Microbot.status = "Withdrawing " + ir.getName() + " x" + qty;
 			Rs2Bank.withdrawX(idToWithdraw, qty);
@@ -1516,6 +1527,10 @@ public class QuestScript extends Script {
 					}
 					if (everHeldItemRequirementIds.contains(ir.getId())) {
 						continue;
+					}
+					if (selectedQuest.getQuest() != null
+							&& isHandedOverInParts(selectedQuest.getQuest().getId(), ir.getId())) {
+						continue; // the step that hands them over asks for them; until then they'd fill the bag
 					}
 					combined.add(ir);
 				}
@@ -2002,7 +2017,35 @@ public class QuestScript extends Script {
 		}
 	}
 
+	/** Essence for Priest in Peril and bones for Demon Slayer: too many for one bag, handed over a few at a time. */
+	static boolean isHandedOverInParts(int questId, int itemId) {
+		return questId == Quest.PRIEST_IN_PERIL.getId() && (itemId == net.runelite.api.gameval.ItemID.BLANKRUNE
+				|| itemId == net.runelite.api.gameval.ItemID.BLANKRUNE_HIGH)
+				|| questId == Quest.DEMON_SLAYER.getId() && itemId == net.runelite.api.gameval.ItemID.BONES;
+	}
+
+	private boolean isHandedOverInParts(ItemRequirement itemRequirement) {
+		if (!isHandedOverInParts(Quest.PRIEST_IN_PERIL.getId(), itemRequirement.getId())
+				&& !isHandedOverInParts(Quest.DEMON_SLAYER.getId(), itemRequirement.getId())) {
+			return false;
+		}
+		if (Microbot.getPluginManager() == null) {
+			return false;
+		}
+		QuestHelper quest = getQuestHelperPlugin().getSelectedQuest();
+		return quest != null && quest.getQuest() != null
+				&& isHandedOverInParts(quest.getQuest().getId(), itemRequirement.getId());
+	}
+
+	/** How many to take out of the bank for one trip. */
+	static int partToTake(int needed, int inBank, int freeSlots) {
+		return Math.max(0, Math.min(needed, Math.min(inBank, freeSlots)));
+	}
+
 	private boolean hasItemRequirementOnPlayer(ItemRequirement itemRequirement) {
+		if (isHandedOverInParts(itemRequirement)) {
+			return itemRequirement.getAllIds().stream().anyMatch(id -> id != null && Rs2Inventory.hasItem(id));
+		}
 		if (itemRequirement.mustBeEquipped()) {
 			return itemRequirement.checkContainers(QuestContainerManager.getEquippedData());
 		}
