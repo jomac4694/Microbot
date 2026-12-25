@@ -192,6 +192,13 @@ public class SettingsHandler extends AgentHandler {
 			return;
 		}
 
+		if (Boolean.TRUE.equals(request.get("save"))) {
+			// Otherwise only every five minutes, and not at all when the client is closed from outside
+			configManager.sendConfig();
+			sendJson(exchange, 200, Map.of("success", true, "saved", true));
+			return;
+		}
+
 		String group = getStringField(request, "group");
 		String key = getStringField(request, "key");
 		Object value = request.get("value");

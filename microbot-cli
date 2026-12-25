@@ -994,8 +994,11 @@ case "$1" in
         ;;
 
     plugin-config)
-        [[ $# -lt 2 ]] && { echo '{"error":"Usage: microbot-cli plugin-config get <group> <key> | set <group> <key> <value>"}'; exit 1; }
+        [[ $# -lt 2 ]] && { echo '{"error":"Usage: microbot-cli plugin-config get <group> <key> | set <group> <key> <value> | save"}'; exit 1; }
         case "$2" in
+            save)
+                do_post "${BASE}/settings/plugin" '{"save":true}'
+                ;;
             get)
                 [[ $# -lt 4 ]] && { echo '{"error":"Usage: microbot-cli plugin-config get <group> <key>"}'; exit 1; }
                 q=$(build_query "group" "$3" "key" "$4")
