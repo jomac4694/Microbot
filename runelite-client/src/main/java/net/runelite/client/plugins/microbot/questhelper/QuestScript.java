@@ -149,6 +149,11 @@ public class QuestScript extends Script {
     private static final long OPTION_PRESS_SETTLE_MS = 1_800L;
     private static final String OPTION_SELECTION_WAIT_STATUS = "Quest helper: waiting for the dialogue option to be accepted";
     private long optionPressedAt = 0;
+    private static final long MARKED_OPTION_CLICK_AFTER_MS = 1_500L;
+    private static final long MARKED_OPTION_GAP_MS = 1_200L;
+    private String markedOption;
+    private long markedOptionSince = 0;
+    private long markedOptionSeenAt = 0;
     private long optionSelectionPendingSince = 0;
     private long optionSelectionPendingSeenAt = 0;
 
@@ -208,8 +213,7 @@ public class QuestScript extends Script {
 
                         for (var dialogChoice : dialogChoices) {
                             if (dialogChoice.getText().endsWith(choice.getChoice())) {
-                                Rs2Keyboard.keyPress(dialogChoice.getOnKeyListener()[7].toString().charAt(0));
-                                noteOptionPressed(System.currentTimeMillis());
+                                chooseMarkedOption(dialogChoice);
                                 return;
                             }
                         }
@@ -272,12 +276,13 @@ public class QuestScript extends Script {
                 QuestHelper selectedQuest = getQuestHelperPlugin().getSelectedQuest();
                 if (selectedQuest != null && !Microbot.getClientThread().runOnClientThreadOptional(selectedQuest::isCompleted).orElse(true)) {
                     if (Rs2Widget.isWidgetVisible(ComponentID.DIALOG_OPTION_OPTIONS) && selectedQuest.getQuest().getId() != Quest.COOKS_ASSISTANT.getId() && !Rs2Bank.isOpen()) {
-                        boolean hasOption = Rs2Dialogue.handleQuestOptionDialogueSelection();
+                        Widget marked = Rs2Dialogue.getDialogueOptions().stream()
+                                .filter(option -> option.getText() != null && option.getText().startsWith("["))
+                                .findFirst().orElse(null);
+                        boolean hasOption = marked != null && chooseMarkedOption(marked);
                         //if there is no quest option in the dialogue, just click player location to remove
                         // the dialogue to avoid getting stuck in an infinite loop of dialogues
-                        if (hasOption) {
-                            noteOptionPressed(System.currentTimeMillis());
-                        } else {
+                        if (!hasOption) {
                             if (isAwaitingOptionSelection(Rs2Dialogue.isOptionSelectionPending(), System.currentTimeMillis())) {
                                 Microbot.status = OPTION_SELECTION_WAIT_STATUS;
                                 return;
@@ -373,7 +378,7 @@ public class QuestScript extends Script {
                         boolean result = applyDetailedQuestStep((DetailedQuestStep) selectedQuest.getCurrentStep().getActiveStep());
                         if (result) {
                             sleepUntil(() -> Rs2Player.isInteracting() || Rs2Player.isMoving() || Rs2Player.isAnimating() || Rs2Dialogue.isInDialogue(), 500);
-                            sleepUntil(() -> !Rs2Player.isInteracting() && !Rs2Player.isMoving() && !Rs2Player.isAnimating());
+                            sleepUntil(() -> Rs2Dialogue.isInDialogue() || !Rs2Player.isInteracting() && !Rs2Player.isMoving() && !Rs2Player.isAnimating());
                             return;
                         }
                     }
@@ -392,7 +397,7 @@ public class QuestScript extends Script {
                     }
 
                     sleepUntil(() -> Rs2Player.isInteracting() || Rs2Player.isMoving() || Rs2Player.isAnimating() || Rs2Dialogue.isInDialogue(), 500);
-                    sleepUntil(() -> !Rs2Player.isInteracting() && !Rs2Player.isMoving() && !Rs2Player.isAnimating());
+                    sleepUntil(() -> Rs2Dialogue.isInDialogue() || !Rs2Player.isInteracting() && !Rs2Player.isMoving() && !Rs2Player.isAnimating());
                 }
 
             } catch (Exception ex) {
@@ -402,6 +407,30 @@ public class QuestScript extends Script {
         };
         mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> runTracked(iteration), 0, Rs2Random.between(150, 300), TimeUnit.MILLISECONDS);
         return true;
+    }
+
+    /**
+     * Picks the answer Quest Helper marked: with its key first, and with the mouse when the same answer is
+     * still on screen a moment later, so a key press the game missed doesn't leave the quest waiting.
+     */
+    private boolean chooseMarkedOption(Widget option) {
+        long now = System.currentTimeMillis();
+        boolean chosen = keyWasMissed(option.getText(), now)
+                ? Rs2Widget.clickWidget(option)
+                : Rs2Dialogue.pressDialogueOptionWidget(option) || Rs2Widget.clickWidget(option);
+        if (chosen) {
+            noteOptionPressed(now);
+        }
+        return chosen;
+    }
+
+    boolean keyWasMissed(String option, long now) {
+        if (!option.equals(markedOption) || now - markedOptionSeenAt > MARKED_OPTION_GAP_MS) {
+            markedOption = option;
+            markedOptionSince = now;
+        }
+        markedOptionSeenAt = now;
+        return now - markedOptionSince >= MARKED_OPTION_CLICK_AFTER_MS;
     }
 
     void noteOptionPressed(long now) {

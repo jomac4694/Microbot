@@ -772,7 +772,7 @@ public class Rs2Dialogue {
      *
      * @return false when the binding cannot be read, so callers can fall through to another strategy
      */
-    private static boolean pressDialogueOptionWidget(Widget option) {
+    public static boolean pressDialogueOptionWidget(Widget option) {
         if (option == null) {
             return false;
         }

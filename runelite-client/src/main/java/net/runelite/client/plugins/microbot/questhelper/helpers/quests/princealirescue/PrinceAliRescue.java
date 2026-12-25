@@ -51,7 +51,7 @@ import java.util.*;
 public class PrinceAliRescue extends BasicQuestHelper
 {
 	//Items Required
-	ItemRequirement softClay, ballsOfWool3, yellowDye, redberries, ashes, bucketOfWater, potOfFlour, bronzeBar, pinkSkirt, beers3, rope, coins100, wig, dyedWig, paste, keyMould, key,
+	ItemRequirement softClay, ballsOfWool3, yellowDye, redberries, ashes, bucketOfWater, potOfFlour, bronzeBar, pinkSkirt, beers3, rope, coins100, wig, dyedWig, paste, keyMould, keyMouldHighlighted, key,
 		ropeReqs, yellowDyeReqs, ropeHighlighted, keyHighlighted;
 
 	//Items Recommended
@@ -61,7 +61,7 @@ public class PrinceAliRescue extends BasicQuestHelper
 
 	RuneliteRequirement madeMould;
 
-	QuestStep talkToHassan, talkToOsman, talkToNed, talkToAggie, dyeWig, talkToKeli, bringImprintToOsman, talkToLeela, talkToJoe, useRopeOnKeli, useKeyOnDoor, talkToAli, returnToHassan;
+	QuestStep talkToHassan, talkToOsman, talkToNed, talkToAggie, dyeWig, talkToKeli, makeKeyAtFurnace, talkToLeela, talkToJoe, useRopeOnKeli, useKeyOnDoor, talkToAli, returnToHassan;
 
 	ConditionalStep makeDyedWig, makePaste, makeKeyMould, getKey;
 
@@ -89,7 +89,7 @@ public class PrinceAliRescue extends BasicQuestHelper
 		makeKeyMould = new ConditionalStep(this, talkToKeli);
 		makeKeyMould.setLockingCondition(hasOrGivenKeyMould);
 
-		getKey = new ConditionalStep(this, bringImprintToOsman);
+		getKey = new ConditionalStep(this, makeKeyAtFurnace);
 		getKey.setLockingCondition(givenKeyMould);
 
 		ConditionalStep prepareToSaveAli = new ConditionalStep(this, makeDyedWig);
@@ -151,6 +151,8 @@ public class PrinceAliRescue extends BasicQuestHelper
 		dyedWig = new ItemRequirement("Wig (dyed)", ItemID.BLONDWIG);
 		paste = new ItemRequirement("Paste", ItemID.SKINPASTE);
 		keyMould = new ItemRequirement("Key print", ItemID.KEYPRINT);
+		keyMouldHighlighted = new ItemRequirement("Key print", ItemID.KEYPRINT);
+		keyMouldHighlighted.setHighlightInInventory(true);
 		key = new ItemRequirement("Bronze key", ItemID.PRINCESKEY);
 		key.setTooltip("You can get another from Leela for 15 coins");
 
@@ -203,9 +205,11 @@ public class PrinceAliRescue extends BasicQuestHelper
 		talkToKeli.addDialogStep("How do you know someone won't try to free him?");
 		talkToKeli.addDialogStep("Could I see the key please?");
 		talkToKeli.addDialogStep("Could I touch the key for a moment please?");
-		bringImprintToOsman = new NpcStep(this, NpcID.OSMAN, new WorldPoint(3285, 3179, 0), "Bring the key print to Osman north of the Al Kharid Palace. If " +
-				"you already have, open the quest journal to re-sync.", keyMould, bronzeBar);
-		talkToLeela = new NpcStep(this, NpcID.LEELA, new WorldPoint(3113, 3262, 0), "Talk to Leela east of Draynor Village.", beers3, dyedWig, paste, rope, pinkSkirt);
+		makeKeyAtFurnace = new ObjectStep(this, ObjectID.FAI_FALADOR_FURNACE, new WorldPoint(3227, 3257, 0),
+			"Use the key print on a furnace to make the key, such as the one in Lumbridge.", keyMouldHighlighted, bronzeBar);
+		makeKeyAtFurnace.addIcon(ItemID.KEYPRINT);
+		makeKeyAtFurnace.addDialogStep("Yes");
+		talkToLeela = new NpcStep(this, NpcID.LEELA, new WorldPoint(3113, 3262, 0), "Talk to Leela east of Draynor Village.", key, beers3, dyedWig, paste, rope, pinkSkirt);
 		talkToJoe = new NpcStep(this, NpcID.JOE_VIS, new WorldPoint(3124, 3245, 0), "Bring everything to the jail and give Joe there three beers.", beers3, key, dyedWig, paste, rope, pinkSkirt);
 		talkToJoe.addDialogStep("I have some beer here. Fancy one?");
 		useRopeOnKeli = new NpcStep(this, NpcID.LADY_KELI_VIS, new WorldPoint(3127, 3244, 0), "Use rope on Keli.", ropeHighlighted);
@@ -291,7 +295,7 @@ public class PrinceAliRescue extends BasicQuestHelper
 		makeKeyMouldPanel.setLockingStep(makeKeyMould);
 		allSteps.add(makeKeyMouldPanel);
 
-		PanelDetails getKeyPanel = new PanelDetails("Make the key", Collections.singletonList(bringImprintToOsman), bronzeBar, keyMould);
+		PanelDetails getKeyPanel = new PanelDetails("Make the key", Collections.singletonList(makeKeyAtFurnace), bronzeBar, keyMould);
 		getKeyPanel.setLockingStep(getKey);
 		allSteps.add(getKeyPanel);
 
