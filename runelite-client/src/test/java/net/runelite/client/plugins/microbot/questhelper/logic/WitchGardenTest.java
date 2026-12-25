@@ -4,6 +4,7 @@ import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 public class WitchGardenTest {
     /** Recorded in the game: per tile of the route, the places on her walk she sees it from (bit 0 is the west end). */
@@ -94,5 +95,19 @@ public class WitchGardenTest {
         assertEquals(WitchGarden.SHED_DOOR, WitchGarden.indexOf(new WorldPoint(2933, 3463, 0)));
         assertEquals(-1, WitchGarden.indexOf(new WorldPoint(2904, 3470, 0)));
         assertEquals(69, WitchGarden.ROUTE.size());
+    }
+
+    @Test
+    public void neverHidesForLong() {
+        for (int start = 0; start < WitchGarden.ROUND; start++) {
+            int at = 0, tick = 0;
+            while (at != WitchGarden.FOUNTAIN) {
+                int heading = Math.floorMod(start + tick, WitchGarden.ROUND) < WitchGarden.ROUND / 2 ? 1 : -1;
+                int stop = garden.next(at, WitchGarden.FOUNTAIN, new WorldPoint(WitchGarden.place(start + tick), 3463, 0), heading, 2);
+                tick += Math.max(1, (Math.abs(stop - at) + 1) / 2);
+                at = stop;
+                assertTrue("took too long from tick " + start, tick <= 110);
+            }
+        }
     }
 }

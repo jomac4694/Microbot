@@ -10,6 +10,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.plugins.microbot.Microbot;
+import net.runelite.client.plugins.microbot.ScriptPauseController;
 import net.runelite.client.plugins.microbot.api.npc.models.Rs2NpcModel;
 import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
 import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
@@ -31,6 +32,8 @@ public class WitchsHouse extends BaseQuest {
     private static final int MOUSE = 4000;
     private static final int WITCH_Y = 3463;
     private static final int READ_DIARY = 5;
+    /** Twice the longest sneak in the test, in milliseconds. */
+    private static final long LONGEST_SNEAK = 120_000;
     private static final WorldPoint MOUSE_HOLE = new WorldPoint(2903, 3466, 0);
     private static final WorldArea HOUSE = new WorldArea(2901, 3466, 7, 11, 0);
     private static final WorldArea SHED = new WorldArea(2934, 3459, 4, 8, 0);
@@ -185,13 +188,25 @@ public class WitchsHouse extends BaseQuest {
         if (!lookAtGarden()) {
             return false;
         }
+        // Watch her every tick until it is there. The moment to go can be a single tick long, and Quest Helper's own
+        // loop only comes by every second or third one: then it would hide for ever.
+        long end = System.currentTimeMillis() + LONGEST_SNEAK;
+        while (here >= 0 && here != goal && System.currentTimeMillis() < end && !Thread.currentThread().isInterrupted()
+                && !Microbot.pauseAllScripts.get() && !ScriptPauseController.isPaused() && !Rs2Dialogue.isInDialogue()) {
+            here = sneakOn(here, goal);
+        }
+        return false;
+    }
+
+    /** One tick of hiding, or one dash. Returns where on the route that ends. */
+    private int sneakOn(int here, int goal) {
         lookForWitch();
         int tick = Microbot.getClient().getTickCount();
         if (heading == 0) {
             // The game only shows her within about 15 tiles. Not in view doesn't mean not there.
             Microbot.status = "Waiting for the witch to come into view";
             sleep(100, 150);
-            return false;
+            return WitchGarden.indexOf(Rs2Player.getWorldLocation());
         }
         int speed = Rs2Player.getRunEnergy() > 15 ? 2 : 1;
         int now = witchX;
@@ -205,10 +220,10 @@ public class WitchsHouse extends BaseQuest {
         if (stop == here) {
             Microbot.status = "Hiding from the witch";
             sleepUntil(() -> Microbot.getClient().getTickCount() != tick, 700);
-            return false;
+        } else {
+            run(here, stop, speed);
         }
-        run(here, stop, speed);
-        return false;
+        return WitchGarden.indexOf(Rs2Player.getWorldLocation());
     }
 
     /** Works out once what she can see. False while part of the garden isn't loaded. */
