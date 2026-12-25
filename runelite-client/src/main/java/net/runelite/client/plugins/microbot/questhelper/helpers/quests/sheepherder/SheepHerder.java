@@ -213,7 +213,9 @@ public class SheepHerder extends BasicQuestHelper
 			"Feed the sheep the sheep feed.", true, sheepFeed.highlighted());
 		feedSheep.addIcon(ItemID.POISONED_FEED);
 		feedSheep.setMaxRoamRange(3);
-		feedSheep.addAlternateNpcs(NpcID.HERDER_PLAGUESHEEP_2, NpcID.HERDER_PLAGUESHEEP_1, NpcID.HERDER_PLAGUESHEEP_4);
+		feedSheep.addAlternateNpcs(NpcID.HERDER_PLAGUESHEEP_2, NpcID.HERDER_PLAGUESHEEP_1, NpcID.HERDER_PLAGUESHEEP_4,
+			NpcID.HERDER_PLAGUESHEEP_1_ENCLOSURE, NpcID.HERDER_PLAGUESHEEP_2_ENCLOSURE,
+			NpcID.HERDER_PLAGUESHEEP_3_ENCLOSURE, NpcID.HERDER_PLAGUESHEEP_4_ENCLOSURE);
 
 		useBonesOnIncinerator = new ObjectStep(this, ObjectID.PLAGUESHEEP_FURNACE, new WorldPoint(2607, 3361, 0),
 			"Pick up the bones and incinerate them.", redSheepBones.highlighted().hideConditioned(redSheepBurned),
