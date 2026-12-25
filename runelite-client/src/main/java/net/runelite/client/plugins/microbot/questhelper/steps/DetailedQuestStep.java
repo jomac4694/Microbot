@@ -469,6 +469,20 @@ public class DetailedQuestStep extends QuestStep
 		}
 	}
 
+	/** The tiles given to {@link #addSafeSpots}. */
+	public List<WorldPoint> getSafeSpots()
+	{
+		List<WorldPoint> spots = new ArrayList<>();
+		for (QuestTile tile : markedTiles)
+		{
+			if (tile.getIconID() == SpriteID.SideIcons.COMBAT)
+			{
+				spots.add(tile.getWorldPoint());
+			}
+		}
+		return spots;
+	}
+
 	@Override
 	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
 	{

@@ -4,6 +4,7 @@ import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.widgets.ComponentID;
 import net.runelite.api.widgets.Widget;
@@ -2088,6 +2089,9 @@ public class QuestScript extends Script {
 
             // Whole word only: "killer's knife" (Misthalin Mystery) is not a kill step, "killing" is.
             if (attacksNpc(step.getText(), step.getIconItemID(), npc.getName())) {
+                if (walkToSafeSpot(step, npc)) {
+                    return true;
+                }
                 if (!Rs2Combat.inCombat() && !npc.click("Attack")) {
                     npc.click("Fight");
                 }
@@ -2149,6 +2153,38 @@ public class QuestScript extends Script {
             }
         }
         return true;
+    }
+
+    /**
+     * Some fights list tiles where the monster can't reach the player. Only worth it with magic: melee has to
+     * stand next to it.
+     *
+     * @return true when it has just walked there
+     */
+    private boolean walkToSafeSpot(NpcStep step, Rs2NpcModel npc) {
+        if (step.getSafeSpots().isEmpty() || Microbot.getVarbitValue(VarbitID.AUTOCAST_SPELL) == 0) {
+            return false;
+        }
+        WorldPoint here = Rs2Player.getWorldLocation();
+        WorldPoint target = npc.getWorldLocation();
+        List<WorldPoint> inSight = Microbot.getClientThread().runOnClientThreadOptional(() -> step.getSafeSpots().stream()
+                .filter(spot -> spot.getPlane() == target.getPlane() && target.toWorldArea()
+                        .hasLineOfSightTo(Microbot.getClient().getTopLevelWorldView(), spot))
+                .collect(Collectors.toList())).orElse(Collections.emptyList());
+        WorldPoint spot = safeSpotFor(inSight, here);
+        if (spot == null || spot.equals(here)) {
+            return false;
+        }
+        Microbot.status = "Walking to a safespot";
+        Rs2Walker.walkFastCanvas(spot);
+        sleepUntil(() -> spot.equals(Rs2Player.getWorldLocation()), 600 * (spot.distanceTo(here) + 2));
+        return true;
+    }
+
+    /** The nearest listed tile, or null when none is close enough to be meant for this fight. */
+    static WorldPoint safeSpotFor(List<WorldPoint> spots, WorldPoint here) {
+        return spots.stream().filter(s -> s.getPlane() == here.getPlane() && s.distanceTo(here) <= 15)
+                .min(Comparator.comparingInt(s -> s.distanceTo(here))).orElse(null);
     }
 
     static boolean attacksNpc(List<String> stepText, int iconItemId, String npcName) {
