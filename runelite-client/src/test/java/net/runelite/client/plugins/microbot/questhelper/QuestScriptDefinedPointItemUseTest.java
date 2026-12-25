@@ -69,6 +69,14 @@ public class QuestScriptDefinedPointItemUseTest
 	}
 
 	@Test
+	public void recognisesWhomAStepNames()
+	{
+		assertTrue(QuestScript.isNamedIn(java.util.List.of("Speak to King Roald in Varrock Castle."), "King Roald"));
+		assertFalse(QuestScript.isNamedIn(java.util.List.of("Speak to King Roald in Varrock Castle."), "Guard"));
+		assertFalse(QuestScript.isNamedIn(java.util.List.of("Talk to the captain and kill him"), "captain"));
+	}
+
+	@Test
 	public void anErrorDoesNotEndTheLoop()
 	{
 		new QuestScript().runTracked(() ->

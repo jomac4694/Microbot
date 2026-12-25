@@ -2259,8 +2259,32 @@ public class QuestScript extends Script {
                 travel(stepPoint, 2);
                 return false;
             }
+            return talkToNamed(step);
         }
         return true;
+    }
+
+    /** The game can have someone under another number than the step looks for, like the king in Priest in Peril. */
+    private boolean talkToNamed(NpcStep step) {
+        if (Rs2Dialogue.isInDialogue() || step.getIconItemID() != -1) {
+            return true;
+        }
+        Rs2NpcModel named = Microbot.getRs2NpcCache().query().within(NAMED_NPC_DISTANCE).toList().stream()
+                .filter(n -> isNamedIn(step.getText(), n.getName()))
+                .min(Comparator.comparing(n -> Rs2Player.getWorldLocation().distanceTo(n.getWorldLocation())))
+                .orElse(null);
+        if (named != null && !isIterationCancelled() && named.click("Talk-to")) {
+            sleepUntil(Rs2Dialogue::isInDialogue, 4_000);
+        }
+        return true;
+    }
+
+    private static final int NAMED_NPC_DISTANCE = 8;
+
+    static boolean isNamedIn(List<String> text, String name) {
+        String step = text == null ? "" : String.join(" ", text);
+        return name != null && !name.isEmpty() && !KILL_WORD.matcher(step).find()
+                && Pattern.compile("(?i)\\b(speak|talk|return)( back)? to " + Pattern.quote(name) + "\\b").matcher(step).find();
     }
 
     /**
