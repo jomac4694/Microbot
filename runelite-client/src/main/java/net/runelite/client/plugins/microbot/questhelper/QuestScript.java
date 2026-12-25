@@ -65,6 +65,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntUnaryOperator;
 import java.util.function.BiPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -776,6 +777,10 @@ public class QuestScript extends Script {
 				.orElse(null);
 
 		if (nonTradable != null) {
+			// Kept from an earlier quest, such as Biohazard's gas mask from Plague City.
+			if (isWaitingInBank(nonTradable.getAllIds(), remainingQuantityNeeded(nonTradable), Rs2Bank::count)) {
+				return acquireMissingTradableItems(List.of(nonTradable), null);
+			}
 			return attemptToAcquireRequirementItem(questStep, nonTradable);
 		}
 
@@ -2005,6 +2010,10 @@ public class QuestScript extends Script {
 		return itemRequirement.checkContainers(
 				QuestContainerManager.getEquippedData(),
 				QuestContainerManager.getInventoryData());
+	}
+
+	static boolean isWaitingInBank(List<Integer> ids, int needed, IntUnaryOperator bankCount) {
+		return needed > 0 && ids.stream().anyMatch(id -> id != null && id > 0 && bankCount.applyAsInt(id) >= needed);
 	}
 
 	private boolean attemptToAcquireRequirementItem(DetailedQuestStep questStep, ItemRequirement itemRequirement) {

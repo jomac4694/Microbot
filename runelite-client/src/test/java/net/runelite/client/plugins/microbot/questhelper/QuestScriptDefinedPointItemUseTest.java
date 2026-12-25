@@ -48,6 +48,15 @@ public class QuestScriptDefinedPointItemUseTest
 	}
 
 	@Test
+	public void fetchesAnItemThatCannotBeBoughtOnlyWhenTheBankHasEnough()
+	{
+		assertTrue(QuestScript.isWaitingInBank(java.util.List.of(-1, 1506), 1, id -> id == 1506 ? 1 : 0));
+		assertFalse(QuestScript.isWaitingInBank(java.util.List.of(1506), 2, id -> 1));
+		assertFalse(QuestScript.isWaitingInBank(java.util.List.of(1506), 1, id -> 0));
+		assertFalse(QuestScript.isWaitingInBank(java.util.List.of(1506), 0, id -> 5));
+	}
+
+	@Test
 	public void anErrorDoesNotEndTheLoop()
 	{
 		new QuestScript().runTracked(() ->
