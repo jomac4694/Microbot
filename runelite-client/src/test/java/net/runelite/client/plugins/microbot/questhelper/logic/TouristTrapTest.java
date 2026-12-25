@@ -19,6 +19,13 @@ public class TouristTrapTest {
     }
 
     @Test
+    public void picksTheLockWhenNoGuardLooksButDoesNotWaitForever() {
+        assertTrue(TouristTrap.mustWait(true, 0));
+        assertFalse(TouristTrap.mustWait(false, 0));
+        assertFalse(TouristTrap.mustWait(true, 30_000));
+    }
+
+    @Test
     public void alsoInsideTheCamp() {
         assertTrue(TouristTrap.notAllowed("Talk to the Male Slave to the east to trade your robes.").test("Staff of fire"));
     }

@@ -349,7 +349,7 @@ public class TheGrandTree extends BasicQuestHelper
 		enterTheShipyard = new ObjectStep(this, ObjectID.GRANDTREE_FENCEGATE_L, new WorldPoint(2945, 3041, 0), "Enter the shipyard on Karamja.");
 		enterTheShipyard.addDialogSteps("Glough sent me.", "Ka.", "Lu.", "Min.");
 		talkToForeman = new NpcStep(this, NpcID.GRANDTREE_FOREMAN, new WorldPoint(3000, 3044, 0),
-			"Get the Lumber order from the Foreman on the southern docks. You can either kill him or talk to him.");
+			"Talk to the Foreman on the southern docks to get the Lumber order.");
 		talkToForeman.addDialogSteps("Sadly his wife is no longer with us!", "He loves worm holes.", "Anita.");
 
 		climbUpToAnita = new ObjectStep(this, ObjectID.SPIRALSTAIRS_WOODEN, new WorldPoint(2390, 3513, 0), "");

@@ -1,8 +1,10 @@
 package net.runelite.client.plugins.microbot.questhelper.logic;
 
 import java.util.function.Predicate;
+import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.questhelper.steps.QuestStep;
 import net.runelite.client.plugins.microbot.util.bank.Rs2Bank;
+import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
 import net.runelite.client.plugins.microbot.util.equipment.Rs2Equipment;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2Inventory;
 import net.runelite.client.plugins.microbot.util.inventory.Rs2ItemModel;
@@ -14,6 +16,12 @@ import static net.runelite.client.plugins.microbot.util.Global.sleepUntil;
  * Quest Helper only says so in its text. Desert clothes make the water last longer.
  */
 public class TouristTrap extends BaseQuest {
+    private static final String PICK_THE_LOCK = "let's give it a go";
+    private static final int GUARD_NEARBY = 4;
+    private static final long LONGEST_WAIT_MS = 15_000;
+
+    private long waitingSince;
+
     @Override
     public boolean executeCustomLogic() {
         QuestStep current = getQuestHelperPlugin().getSelectedQuest().getCurrentStep();
@@ -21,6 +29,16 @@ public class TouristTrap extends BaseQuest {
         if (step == null || step.getText() == null || Rs2Bank.isOpen()) {
             return true;
         }
+        if (Rs2Dialogue.hasDialogueOption(PICK_THE_LOCK, false)) {
+            // A guard who sees the slave's chains being picked puts the player in a cell
+            boolean guard = !Microbot.getRs2NpcCache().query().withName("Guard").within(GUARD_NEARBY).toList().isEmpty();
+            long now = System.currentTimeMillis();
+            waitingSince = waitingSince == 0 ? now : waitingSince;
+            if (mustWait(guard, now - waitingSince)) {
+                return false;
+            }
+        }
+        waitingSince = 0;
         Predicate<String> takeOff = notAllowed(String.join(" ", step.getText()));
         if (takeOff != null) {
             Rs2ItemModel worn = Rs2Equipment.all().filter(i -> takeOff.test(i.getName())).findFirst().orElse(null);
@@ -40,6 +58,10 @@ public class TouristTrap extends BaseQuest {
             }
         }
         return true;
+    }
+
+    static boolean mustWait(boolean guardNearby, long waitedMs) {
+        return guardNearby && waitedMs < LONGEST_WAIT_MS;
     }
 
     /** What has to come off for this step, or null when it doesn't matter. */
