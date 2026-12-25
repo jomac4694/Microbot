@@ -366,6 +366,10 @@ public class QuestScript extends Script {
                     if (isInCutscene) {
                         if (Rs2PathApi.getMarker() != null)
                             Rs2PathApi.exit();
+                        // Nobody was talked to, so nothing above carries on a speech that belongs to the scene
+                        if (Rs2Dialogue.hasContinue()) {
+                            Rs2Dialogue.clickContinue();
+                        }
                         return;
                     }
 
