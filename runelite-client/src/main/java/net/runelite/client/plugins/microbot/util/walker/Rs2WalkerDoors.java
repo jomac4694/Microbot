@@ -1650,16 +1650,23 @@ final class Rs2WalkerDoors {
      * <p>Deferring is BOUNDED: if nothing answers within {@link #DOOR_DIALOGUE_DEFER_MAX_MS} the
      * walker resumes clicking, so a stray conversation with no handler cannot stall a plain walk
      * that has no dialogue logic behind it.
+     *
+     * <p>What is said before the menu is read here: the guard at the Black Knights' meeting room speaks first, and a
+     * click on the door cut him off before he ever asked.
      */
     static boolean shouldDeferDoorInteractionForDialogue() {
-        if (!Rs2Dialogue.hasSelectAnOption()) {
+        boolean speaking = Rs2Dialogue.hasContinue();
+        if (speaking) {
+            Rs2Dialogue.clickContinue();
+        }
+        if (!speaking && !Rs2Dialogue.hasSelectAnOption()) {
             routeState.doorDialogueDeferSinceMs = 0L;
             return false;
         }
         long now = System.currentTimeMillis();
         if (routeState.doorDialogueDeferSinceMs == 0L) {
             routeState.doorDialogueDeferSinceMs = now;
-            WebWalkLog.spInfo("door_dialogue_defer | an option menu is open — not re-clicking the door");
+            WebWalkLog.spInfo("door_dialogue_defer | a dialogue is open — not re-clicking the door");
         }
         return doorDialogueDeferActive(routeState.doorDialogueDeferSinceMs, now, DOOR_DIALOGUE_DEFER_MAX_MS);
     }
