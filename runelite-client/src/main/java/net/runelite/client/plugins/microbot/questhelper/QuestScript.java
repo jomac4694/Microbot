@@ -2150,7 +2150,7 @@ public class QuestScript extends Script {
                 return false;
             }
             if (stepPoint.distanceTo(Rs2Player.getWorldLocation()) > 3) {
-                Rs2Walker.walkTo(stepPoint, 2);
+                travel(stepPoint, 2);
                 return false;
             }
         }
@@ -2294,7 +2294,7 @@ public class QuestScript extends Script {
 
             for (var tile : Rs2Tile.getWalkableTilesAroundTile(objectLocation, unreachableTargetCheckDist)) {
                 if (tileObjects.stream().noneMatch(x -> x.getWorldLocation().equals(tile))) {
-                    if (!Rs2Walker.walkTo(tile) && !Rs2PathApi.getActiveRouteStatus().isPresent())
+                    if (!travel(tile) && !Rs2PathApi.getActiveRouteStatus().isPresent())
                         return false;
 
                     sleepUntil(() -> !Rs2PathApi.getActiveRouteStatus().isCalculating());
@@ -2342,7 +2342,7 @@ public class QuestScript extends Script {
                     targetTile = standBeside(stepLocation, here);
             }
 
-            WalkerState walkState = Rs2Walker.walkWithState(targetTile, stopWithin(!useFrom.isEmpty(), here, targetTile));
+            WalkerState walkState = travelWithState(targetTile, stopWithin(!useFrom.isEmpty(), here, targetTile));
 
             var activeRoute = Rs2PathApi.getActiveRouteStatus();
             if (activeRoute.isPresent()) {
@@ -2379,7 +2379,7 @@ public class QuestScript extends Script {
         } else if (object != null) {
             WorldPoint objectLocation = currentStepObjectLocation(step, object);
             if (objectLocation != null)
-                Rs2Walker.walkTo(objectLocation, 1);
+                travel(objectLocation, 1);
             return false;
         }
 
@@ -2418,6 +2418,29 @@ public class QuestScript extends Script {
 		}
 		return -1;
 	}
+
+    /** Further than this, a teleport from the bank may beat running. The walker works out whether it does. */
+    private static final int LONG_TRIP = 100;
+
+    /** Caves are drawn 6400 tiles north of what is above them. */
+    static boolean isLongTrip(WorldPoint from, WorldPoint to) {
+        return from != null && to != null && Math.max(Math.abs(from.getX() - to.getX()),
+                Math.abs(from.getY() % 6400 - to.getY() % 6400)) > LONG_TRIP;
+    }
+
+    private static WalkerState travelWithState(WorldPoint to, int distance) {
+        return isLongTrip(Rs2Player.getWorldLocation(), to)
+                ? Rs2Walker.walkWithBankedTransportsAndState(to, distance, false)
+                : Rs2Walker.walkWithState(to, distance);
+    }
+
+    private static boolean travel(WorldPoint to, int distance) {
+        return travelWithState(to, distance) == WalkerState.ARRIVED;
+    }
+
+    private static boolean travel(WorldPoint to) {
+        return isLongTrip(Rs2Player.getWorldLocation(), to) ? travel(to, 5) : Rs2Walker.walkTo(to);
+    }
 
     /** Close by and still out of reach means something is in between, so near is not good enough: go all the way. */
     static int stopWithin(boolean knowsWhereToStand, WorldPoint player, WorldPoint tile) {
@@ -2472,7 +2495,7 @@ public class QuestScript extends Script {
     }
 
     private boolean applyDigStep(DigStep step) {
-        if (!Rs2Walker.walkTo(step.getDefinedPoint().getWorldPoint()))
+        if (!travel(step.getDefinedPoint().getWorldPoint()))
             return false;
         else if (!Rs2Player.getWorldLocation().equals(step.getDefinedPoint().getWorldPoint()))
             Rs2Walker.walkFastCanvas(step.getDefinedPoint().getWorldPoint());
@@ -2635,7 +2658,7 @@ public class QuestScript extends Script {
 						if (!unreachableStatus.equals(Microbot.status)) {
 							Microbot.status = definedPointWalkStatus(itemRequirement);
 						}
-						WalkerState walkState = Rs2Walker.walkWithState(definedPoint, DEFINED_POINT_ITEM_USE_DISTANCE - 1);
+						WalkerState walkState = travelWithState(definedPoint, DEFINED_POINT_ITEM_USE_DISTANCE - 1);
 						String status = definedPointStatusAfterWalk(walkState, itemRequirement);
 						if (!status.equals(Microbot.status) && unreachableStatus.equals(status)) {
 							Microbot.log(status, Level.WARN);
@@ -2659,7 +2682,7 @@ public class QuestScript extends Script {
 
 		clearDefinedPointWalkStatus(null);
 
-        if (!usingItems && definedPoint != null && !Rs2Walker.walkTo(definedPoint))
+        if (!usingItems && definedPoint != null && !travel(definedPoint))
             return true;
 
 		if (conditionalStep.getIconItemID() != -1 && definedPoint != null
