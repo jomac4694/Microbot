@@ -1807,6 +1807,11 @@ public class PathfinderConfig {
             }
         }
 
+        // The crew turn away anyone smuggling rum (Pirate's Treasure), and each destination would be tried in turn.
+        if (type == TransportType.CHARTER_SHIP && Rs2Inventory.hasItem(ItemID.KARAMJA_RUM)) {
+            return false;
+        }
+
         return isTransportTypeEnabled(type);
     }
 
