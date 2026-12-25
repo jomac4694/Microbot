@@ -261,7 +261,7 @@ public class PriestInPeril extends BasicQuestHelper
 		returnToKingRoald.addSubSteps(climbUpAfterKillingDog);
 
 		returnToTemple = new ObjectStep(this, ObjectID.PRIESTPERILTEMPLEDOORR, new WorldPoint(3408, 3488, 0),
-			"Return to the temple.", bucket, lotsOfRuneEssence, rangedMagedGear);
+			"Return to the temple.", bucket, rangedMagedGear); // the essence would fill the bag before the fight and the keys
 		killMonk = new NpcStep(this, NpcID.PRIESTPERILEVILMONK3, new WorldPoint(3412, 3488, 0), "Kill a Monk of Zamorak (level 30) for a golden key. You can safespot using the pews.", true, goldenKey);
 
 		goUpToFloorOneTemple = new ObjectStep(this, ObjectID.SPIRALSTAIRS, new WorldPoint(3418, 3493, 0), "Go upstairs.");
