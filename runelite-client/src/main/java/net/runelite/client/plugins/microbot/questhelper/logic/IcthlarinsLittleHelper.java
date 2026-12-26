@@ -354,8 +354,11 @@ public class IcthlarinsLittleHelper extends BaseQuest {
     }
 
     private static void goThrough(WorldPoint door, WorldPoint at) {
-        Rs2TileObjectModel it = Microbot.getRs2TileObjectCache().query().withIds(DOORS)
-                .where(o -> o.getWorldLocation().distanceTo(door) <= 2).nearest(20);
+        // The pyramid is a copy made for each player: objects in it give the copy's coordinates, we use the map's
+        Rs2TileObjectModel it = Microbot.getClientThread().runOnClientThreadOptional(() ->
+                Microbot.getRs2TileObjectCache().query().withIds(DOORS)
+                        .where(o -> WorldPoint.fromLocalInstance(Microbot.getClient(), o.getLocalLocation()).distanceTo(door) <= 2)
+                        .nearest(20)).orElse(null);
         if (it == null) {
             Rs2Walker.walkTo(IcthlarinPlan.placeOf(at) == Place.NORTH ? door.dy(1) : door.dy(-1), 0);
             return;
