@@ -538,6 +538,16 @@ public class Rs2TileObjectModel implements TileObject, IEntity {
         return playerWorld.distanceTo(objectWorld);
     }
 
+    /** Some objects, like the pit in Sophanem's pyramid, leave their first option empty. Clicking that does nothing. */
+    static int firstAction(String[] actions) {
+        for (int i = 0; actions != null && i < actions.length; i++) {
+            if (actions[i] != null) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
     /**
      * Clicks this object with the given action, or with its first option when the action is null or empty.
      * An action the object does not have is refused rather than replaced by the first option,
@@ -581,6 +591,8 @@ public class Rs2TileObjectModel implements TileObject, IEntity {
                                 getId(), objComp.getName(), action, Arrays.toString(actions));
                         return false;
                     }
+                } else if (!widgetSelected) {
+                    index = firstAction(actions);
                 }
 
                 objName = objComp.getName();
