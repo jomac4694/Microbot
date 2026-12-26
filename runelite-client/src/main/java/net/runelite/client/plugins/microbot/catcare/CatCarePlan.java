@@ -6,7 +6,7 @@ package net.runelite.client.plugins.microbot.catcare;
  * All of it is done well before that, so there are more than ten minutes to wait for a safe moment.
  */
 final class CatCarePlan {
-    enum Do { NOTHING, SET_DOWN, PICK_UP, FEED, PLAY }
+    enum Do { NOTHING, SET_DOWN, PICK_UP, FEED, PLAY, REFILL }
 
     private static final long MINUTE = 60_000;
     static final long FEED_AFTER = 16 * MINUTE;
@@ -35,6 +35,8 @@ final class CatCarePlan {
         boolean mayCollect;
         boolean fish;
         boolean room;
+        /** On the ground in training, where a trip to the bank does no harm. */
+        boolean mayRefill;
         /** It last played with wool, not just been stroked. */
         boolean wool;
         /** How long it has been following since. */
@@ -57,6 +59,9 @@ final class CatCarePlan {
         boolean late = v.sinceFed >= FEED_LATE || v.sincePlayed >= (v.wool ? WOOL_LATE : STROKE_LATE);
         if (v.busy && !(late && v.kittenFollows)) {
             return Do.NOTHING;
+        }
+        if (v.mayRefill && !v.fish && (v.kittenInBag || v.kittenFollows && !v.room)) {
+            return Do.REFILL; // it is in the bag by then, unless that is full
         }
         if ((v.kittenFollows || v.grownCatFollows) && !v.near) {
             return Do.NOTHING; // clicking it would make us walk after it, or say that we can't get there

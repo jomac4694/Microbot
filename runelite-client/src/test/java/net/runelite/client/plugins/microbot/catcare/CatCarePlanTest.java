@@ -168,4 +168,28 @@ public class CatCarePlanTest {
             assertTrue("fish " + fish, fish <= 13);
         }
     }
+
+    @Test
+    public void fetchesFishOnlyWhereThatDoesNoHarm() {
+        View v = following();
+        v.fish = false;
+        v.mayRefill = true;
+        assertEquals("first in the bag, where it doesn't get hungry", Do.PICK_UP, CatCarePlan.next(v));
+        v.kittenFollows = false;
+        v.kittenInBag = true;
+        assertEquals(Do.REFILL, CatCarePlan.next(v));
+        v.busy = true;
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
+        v.busy = false;
+        v.mayRefill = false;
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
+        v.mayRefill = v.danger = true;
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
+        v.danger = false;
+        v.fish = true;
+        assertEquals(Do.SET_DOWN, CatCarePlan.next(v));
+        v.kittenInBag = v.fish = v.room = false;
+        v.kittenFollows = true;
+        assertEquals("no room to pick it up", Do.REFILL, CatCarePlan.next(v));
+    }
 }

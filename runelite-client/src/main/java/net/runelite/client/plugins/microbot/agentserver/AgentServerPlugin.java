@@ -205,7 +205,8 @@ public class AgentServerPlugin extends Plugin {
 				new VarChangesHandler(gson),
 				new TileHandler(gson),
 				new PluginHubHandler(gson, microbotPluginManager, maxResults),
-				new GrandExchangeHandler(gson)
+				new GrandExchangeHandler(gson),
+				new SuppliesHandler(gson)
 		));
 		List<String> paths = new ArrayList<>();
 		for (AgentHandler handler : handlers) {

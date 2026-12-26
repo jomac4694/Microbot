@@ -146,6 +146,12 @@ Scripts:
 
 Grand Exchange:
   ge                                     Active offers (item, state, done/total, price)
+  supplies get "<item>=<n>"... [--leave] [--limit GOLD]
+                                         Get items from the nearest bank, or buy them; --leave keeps them there
+  supplies quest <name> [--started] [--limit GOLD]
+                                         Get what a quest recommends and its fights use up
+  supplies kitten [--buy] | bank-cat     Fetch a kitten to raise | put the grown cat in the bank
+  supplies status | stop                 These trips run in the background: see how it goes, or call it off
   ge buy <name> <quantity> <price>       Place a buy offer (opens the GE; walk there first)
   ge sell <name> <quantity> <price>      Place a sell offer for an item in the inventory
   ge collect [--inventory]               Collect finished offers (to the bank by default; needs a free slot)
@@ -689,6 +695,28 @@ case "$1" in
         do_get "${BASE}/"
         ;;
 
+    supplies)
+        what="${2:-status}"
+        shift $(( $# > 1 ? 2 : 1 ))
+        name=""; sup_items=""; sup_extra=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --limit) sup_extra="${sup_extra},\"limit\":$2"; shift 2 ;;
+                --started) sup_extra="${sup_extra},\"started\":true"; shift ;;
+                --leave) sup_extra="${sup_extra},\"carry\":false"; shift ;;
+                --buy) sup_extra="${sup_extra},\"buy\":true"; shift ;;
+                *=*) sup_items="${sup_items},\"$(json_escape "${1%=*}")\":${1##*=}"; shift ;;
+                *) name="$1"; shift ;;
+            esac
+        done
+        case "$what" in
+            status) do_get "${BASE}/supplies" ;;
+            get) do_post "${BASE}/supplies/get" "{\"items\":{${sup_items#,}}${sup_extra}}" ;;
+            quest) do_post "${BASE}/supplies/quest" "{\"name\":\"$(json_escape "$name")\"${sup_extra}}" ;;
+            kitten|bank-cat|stop) do_post "${BASE}/supplies/${what}" "{\"cli\":true${sup_extra}}" ;;
+            *) usage ;;
+        esac
+        ;;
     ge)
         [[ $# -lt 2 ]] && { do_get "${BASE}/ge"; exit 0; }
         case "$2" in

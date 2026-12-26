@@ -879,6 +879,19 @@ No endpoint walks. `buy`, `sell`, `collect` and `abort` open the Grand Exchange 
 | `POST /ge/abort` | `{"name"}` | Abort the offer for that item and collect it to the bank. Succeeds once the offer is gone (waits up to 5 seconds) |
 | `POST /ge/close` | `{}` | Close the Grand Exchange interface |
 
+### Supplies
+
+Trips to the nearest bank, and to the Grand Exchange for what no bank has. They run in the background, one at a time.
+
+| Endpoint | Body | Description |
+|---|---|---|
+| `GET /supplies` | - | `state` (`NONE`, `RUNNING`, `DONE`, `NOTHING`, `FAILED`) and what was `said` on the way |
+| `POST /supplies/get` | `{"items": {"Lobster": 8}, "carry": true, "limit": 100000}` | Get items; `carry: false` leaves them in the bank |
+| `POST /supplies/quest` | `{"name", "started", "limit"}` | Get what a quest recommends and its fights use up |
+| `POST /supplies/kitten` | `{"buy": true}` | Fetch a kitten from the bank, or buy one from Gertrude |
+| `POST /supplies/bank-cat` | `{}` | Put a grown cat in the bank. `DONE` when there is one there |
+| `POST /supplies/stop` | `{}` | Call the trip off, and its walk |
+
 ### Plugin Hub
 
 Installs and removes plugins from the Microbot Plugin Hub, the same way the Plugin Hub panel does. A plugin that is installed is loaded but not started; start it with `POST /scripts/start`.

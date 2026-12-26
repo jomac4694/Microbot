@@ -1,5 +1,8 @@
 package net.runelite.client.plugins.microbot.catcare;
 
+import java.util.Map;
+import net.runelite.client.plugins.microbot.supplies.GameSupplies;
+import net.runelite.client.plugins.microbot.supplies.SuppliesRun;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.coords.WorldPoint;
@@ -21,7 +24,12 @@ import net.runelite.client.plugins.microbot.util.walker.Rs2Walker;
 public class CatCareScript extends Script implements BlockingEvent {
     private static final long STRETCH_MS = 150_000; // the game logs out who does nothing for five minutes
 
+    private static final Map<String, Integer> REFILL = Map.of("Raw sardine", 5); // enough for an hour and a half
+    private static final long REFILL_AGAIN_MS = 600_000; // when the bank had none, or it could not get there
+
     private CatCareConfig config;
+    private volatile long noRefillBefore;
+    private volatile boolean refilling;
     private long stretched;
     private WorldPoint home;
     private WorldPoint last;
@@ -30,6 +38,9 @@ public class CatCareScript extends Script implements BlockingEvent {
         this.config = config;
         mainScheduledFuture = scheduledExecutorService.scheduleWithFixedDelay(() -> {
             try {
+                if (refilling && !config.raise()) {
+                    Rs2Walker.setTarget(null); // called off: don't walk on to the bank
+                }
                 if (!Microbot.isLoggedIn() || !super.run() || !config.raise() || isQuesting()) {
                     home = null;
                     return;
@@ -72,7 +83,29 @@ public class CatCareScript extends Script implements BlockingEvent {
             return CatCarePlan.Do.NOTHING;
         }
         // Without raising it is the user's choice whether it follows, and it is only looked after.
-        return CatCare.plan(config.raise(), config.raise() && Rs2Inventory.emptySlotCount() > 0);
+        return CatCare.plan(config.raise(), config.raise() && Rs2Inventory.emptySlotCount() > 0, mayRefill());
+    }
+
+    /** Not from a rooftop, and not while another trip for supplies is under way. */
+    private boolean mayRefill() {
+        WorldPoint at = Rs2Player.getWorldLocation();
+        return config.raise() && at != null && at.getPlane() == 0 && System.currentTimeMillis() >= noRefillBefore
+                && !SuppliesRun.isRunning();
+    }
+
+    private void refill() {
+        boolean some = false;
+        refilling = true;
+        try {
+            some = new GameSupplies(() -> !config.raise() || isQuesting() || InputArbiter.isHuman(),
+                    what -> log.info("Cat Care: {}", what)).refill(REFILL);
+        } catch (RuntimeException e) {
+            log.warn("Cat Care: no fish for the kitten: {}", e.getMessage());
+        } finally {
+            refilling = false;
+        }
+        noRefillBefore = some ? 0 : System.currentTimeMillis() + REFILL_AGAIN_MS;
+        log.info("Cat Care: REFILL {}", some ? "done" : "did not work, the kitten waits in the bag");
     }
 
     @Override
@@ -82,7 +115,12 @@ public class CatCareScript extends Script implements BlockingEvent {
 
     @Override
     public boolean execute() {
-        CatCare.act(plan());
+        CatCarePlan.Do what = plan();
+        if (what == CatCarePlan.Do.REFILL) {
+            refill();
+        } else {
+            CatCare.act(what);
+        }
         return true;
     }
 

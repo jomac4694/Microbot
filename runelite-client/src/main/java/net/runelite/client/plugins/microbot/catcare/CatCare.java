@@ -121,10 +121,10 @@ public final class CatCare {
                 || questId == Quest.ICTHLARINS_LITTLE_HELPER.getId() && at.distanceTo(WANDERER) <= 20) {
             return false;
         }
-        return act(plan(CALM_QUESTS.contains(questId), true));
+        return act(plan(CALM_QUESTS.contains(questId), true, false)); // a quest brings all the fish it needs
     }
 
-    static CatCarePlan.Do plan(boolean mayFollow, boolean mayCollect) {
+    static CatCarePlan.Do plan(boolean mayFollow, boolean mayCollect, boolean mayRefill) {
         String name = follower;
         boolean inBag = on && Rs2Inventory.contains(i -> isKitten(i.getName()));
         if (!on || !Microbot.isLoggedIn() || !isCat(name) && !inBag
@@ -138,6 +138,7 @@ public final class CatCare {
         v.near = isCat(name) && beside() != null;
         v.mayFollow = mayFollow;
         v.mayCollect = mayCollect;
+        v.mayRefill = mayRefill;
         v.danger = isDangerous();
         v.window = isWindowOpen();
         v.busy = Rs2Player.isMoving() || Rs2Player.isAnimating();
