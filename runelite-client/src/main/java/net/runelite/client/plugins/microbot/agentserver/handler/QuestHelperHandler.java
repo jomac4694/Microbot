@@ -150,6 +150,10 @@ public class QuestHelperHandler extends AgentHandler
 			return;
 		}
 
+		if (Boolean.TRUE.equals(getBooleanField(body, "gear")))
+		{
+			plugin.takeUpGear();
+		}
 		Microbot.getConfigManager().setRSProfileConfiguration(
 			QuestHelperConfig.QUEST_HELPER_GROUP,
 			"TurnOn",

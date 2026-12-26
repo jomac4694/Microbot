@@ -159,6 +159,8 @@ public class QuestScript extends Script {
     private static final int STEP_CHANGE_WAIT_MS = 1_800;
     private static final int JUST_CLICKED_MS = 8_000;
     private QuestStep lastClickedStep;
+    private QuestStep madeRoomStep;
+    private volatile boolean gearWanted;
     private long lastClickedAt = 0;
     private static final int WRONG_SIDE_ARRIVALS = 3;
     private static final int WRONG_SIDE_WALK_LIMIT_MS = 45_000;
@@ -201,6 +203,16 @@ public class QuestScript extends Script {
                 if (!Microbot.isLoggedIn()) return;
                 if (!super.run()) return;
                 if (getQuestHelperPlugin().getSelectedQuest() == null) return;
+
+                if (gearWanted) {
+                    String problem = QuestGear.takeUp(getQuestHelperPlugin().getSelectedQuest().getQuest().getName());
+                    if (isIterationCancelled()) return;
+                    gearWanted = false;
+                    if (!problem.isEmpty()) {
+                        stopQuesterWithReason(problem, Level.WARN);
+                    }
+                    return;
+                }
 
                 // Listening at a grill is a pose that lasts as long as the talk does
                 if (Rs2Player.isAnimating() && !Rs2Dialogue.isInDialogue())
@@ -1162,6 +1174,10 @@ public class QuestScript extends Script {
 			}
 		}
 
+		if (bankWithdrawalMissed && Rs2Inventory.isFull() && makeRoom()) {
+			return true; // the next look withdraws them
+		}
+
 		if (bankWithdrawalMissed && Rs2Inventory.isFull()) {
 			Rs2Bank.closeBank();
 			stopQuesterWithReason("Inventory is full, so missing quest items can't be withdrawn. Free some slots and restart.",
@@ -1185,6 +1201,9 @@ public class QuestScript extends Script {
 
 			long invCoinsAfter = Rs2Inventory.itemQuantity(ItemID.COINS_995);
 			if (invCoinsAfter < requiredCoins) {
+				if (invCoinsAfter == 0 && Rs2Inventory.isFull() && makeRoom()) {
+					return true;
+				}
 				Rs2Bank.closeBank();
 				if (invCoinsAfter == 0 && Rs2Inventory.isFull()) {
 					stopQuesterWithReason("Inventory is full, so coins for the Grand Exchange can't be withdrawn. Free a slot and restart.",
@@ -2008,6 +2027,22 @@ public class QuestScript extends Script {
 		}
 
 		return false;
+	}
+
+	/** Once for each step, or a bag that stays full would keep it at the bank. */
+	private boolean makeRoom() {
+		QuestHelper quest = getQuestHelperPlugin().getSelectedQuest();
+		QuestStep step = quest == null ? null : activeStep(quest);
+		if (step == null || step == madeRoomStep) {
+			return false;
+		}
+		madeRoomStep = step;
+		return QuestLeftovers.bank(quest);
+	}
+
+	/** Have the quest's weapon taken up before it goes on. Only useful while a fight is still to come. */
+	public void takeUpGear() {
+		gearWanted = true;
 	}
 
 	private void stopQuesterWithReason(String reason) {

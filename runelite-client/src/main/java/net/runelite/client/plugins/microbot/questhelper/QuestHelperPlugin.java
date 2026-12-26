@@ -179,6 +179,8 @@ public class QuestHelperPlugin extends Plugin
 	QuestScript questScript;
 	@Inject
 	QuestPrayerScript questPrayerScript;
+	@Inject
+	QuestSafetyScript questSafetyScript;
 
 	@Inject
 	QuestWalkGuard questWalkGuard;
@@ -239,6 +241,7 @@ public class QuestHelperPlugin extends Plugin
 		});
 		questScript.run(config, this);
 		questPrayerScript.run(config, this);
+		questSafetyScript.run(config, this);
 		questWalkGuard.run(config, this);
 	}
 
@@ -265,7 +268,14 @@ public class QuestHelperPlugin extends Plugin
 		GlobalFakeObjects.setInitialized(false);
 		questScript.stopLoop();
 		questPrayerScript.stopLoop();
+		questSafetyScript.stopLoop();
 		questWalkGuard.stopLoop();
+	}
+
+	/** See {@link QuestScript#takeUpGear()}. */
+	public void takeUpGear()
+	{
+		questScript.takeUpGear();
 	}
 
 	// Run our base game tick checks later than other Quest Helper checks

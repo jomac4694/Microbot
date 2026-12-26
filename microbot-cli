@@ -165,7 +165,8 @@ Plugin Hub:
 Quest Helper:
   quest-helper status                     Current selected quest helper state
   quest-helper states                     Every quest and whether it is finished
-  quest-helper start --name <questName>   Select/start a quest helper
+  quest-helper start --name <questName> [--gear]
+                                         Select/start a quest helper; --gear first takes up the weapon for its fights
 
 Keyboard:
   keyboard type <text>                     Type text into the game
@@ -920,10 +921,11 @@ case "$1" in
                 ;;
             start)
                 shift 2
-                name=""
+                name=""; gear="false"
                 while [[ $# -gt 0 ]]; do
                     case "$1" in
                         --name) name="$2"; shift 2 ;;
+                        --gear) gear="true"; shift ;;
                         *) shift ;;
                     esac
                 done
@@ -932,7 +934,7 @@ case "$1" in
                     exit 1
                 fi
                 escaped=$(json_escape "$name")
-                do_post "${BASE}/quest-helper/start" "{\"name\":\"${escaped}\"}"
+                do_post "${BASE}/quest-helper/start" "{\"name\":\"${escaped}\",\"gear\":${gear}}"
                 ;;
             *) echo '{"error":"Usage: microbot-cli quest-helper status | start --name <questName>"}'; exit 1 ;;
         esac

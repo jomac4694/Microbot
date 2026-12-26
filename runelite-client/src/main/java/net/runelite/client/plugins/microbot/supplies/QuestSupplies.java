@@ -73,9 +73,8 @@ public final class QuestSupplies {
 
     /** Not for sale, so only looked for in the bank. For a quest that needs a cat any will do. */
     private static final Map<String, List<Pattern>> BRING = Map.of(
-            "icthlarin's little helper", List.of(CAT), "a tail of two cats", List.of(CAT, CATSPEAK),
-            "rune mysteries", List.of(KITTEN), "romeo & juliet", List.of(KITTEN), "tribal totem", List.of(KITTEN));
-    /** Sardines, only for when a kitten walks along to grow up: see Cat Care. A grown cat needs none. */
+            "icthlarin's little helper", List.of(CAT), "a tail of two cats", List.of(CAT, CATSPEAK));
+    /** Sardines, only for when a kitten follows: see Cat Care. A grown cat needs none. */
     private static final Map<String, Integer> SARDINES = Map.of("rune mysteries", 3, "romeo & juliet", 3, "tribal totem", 4,
             "a tail of two cats", 6);
     /** These need nearly the whole bag, and have no fights: leftover food goes to the bank. */

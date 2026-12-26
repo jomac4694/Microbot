@@ -287,13 +287,12 @@ public class SuppliesTest {
     }
 
     @Test
-    public void onlyAKittenComesAlongToGrow() {
+    public void fishIsOnlyForAKittenThatFollows() {
         Pretend g = game().bank("Pet cat", 1, "Coins", 90_000, "Raw sardine", 9).prepare("Tribal Totem");
         assertFalse(g.bag.containsKey("Pet cat"));
         assertFalse("a grown cat needs no fish", g.bag.containsKey("Raw sardine"));
-        g = game().bank("Pet kitten", 1, "Coins", 90_000, "Raw sardine", 9, "Ball of wool", 2).prepare("Tribal Totem");
-        assertEquals(4, (int) g.bag.get("Raw sardine"));
-        assertTrue(g.bag.containsKey("Pet kitten") && g.bag.containsKey("Ball of wool"));
+        g = game().bank("Pet kitten", 1, "Coins", 90_000, "Raw sardine", 9).prepare("Tribal Totem");
+        assertFalse("nor one that stays in the bank", g.bag.containsKey("Raw sardine") || g.bag.containsKey("Pet kitten"));
         g = game().bag("Coins", 90_000, "Stamina potion(4)", 2).bank("Raw sardine", 9);
         g.follows = true;
         assertEquals("one that walks along already", 4, (int) g.prepare("Tribal Totem").bag.get("Raw sardine"));

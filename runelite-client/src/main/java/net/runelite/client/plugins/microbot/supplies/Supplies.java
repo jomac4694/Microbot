@@ -279,10 +279,9 @@ public final class Supplies {
                 .collect(Collectors.toList());
     }
 
-    /** What a kitten needs on this quest, and nothing when there is no kitten with us. */
+    /** What a kitten needs on this quest. Only when one follows: one in the bag or the bank doesn't count. */
     private Map<String, Integer> forKitten(String quest) {
-        boolean here = game.kittenFollows() || game.bag().stream().anyMatch(s -> QuestSupplies.isKitten(low(s.name)));
-        return here ? QuestSupplies.forKitten(quest) : Map.of();
+        return game.kittenFollows() ? QuestSupplies.forKitten(quest) : Map.of();
     }
 
     private void bring(String quest, boolean started) {
