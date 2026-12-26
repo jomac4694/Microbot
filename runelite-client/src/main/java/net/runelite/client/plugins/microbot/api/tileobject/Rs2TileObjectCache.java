@@ -9,6 +9,7 @@ import net.runelite.api.Tile;
 import net.runelite.api.WorldView;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.plugins.microbot.Microbot;
+import net.runelite.client.plugins.microbot.util.GameTickBroadcaster;
 import net.runelite.client.plugins.microbot.api.tileobject.models.Rs2TileObjectModel;
 
 import java.util.ArrayList;
@@ -24,6 +25,18 @@ public final class Rs2TileObjectCache {
 
     private volatile int lastUpdateObjects = 0;
     private volatile List<Rs2TileObjectModel> tileObjects = new ArrayList<>();
+    private volatile Snapshot snapshot;
+
+    /** The objects of one tick. Reading them again within that tick needs no trip to the client thread. */
+    private static final class Snapshot {
+        private final int tick;
+        private final List<Rs2TileObjectModel> objects;
+
+        private Snapshot(int tick, List<Rs2TileObjectModel> objects) {
+            this.tick = tick;
+            this.objects = objects;
+        }
+    }
 
     @Inject
     public Rs2TileObjectCache(Client client, ClientThread clientThread) {
@@ -41,6 +54,12 @@ public final class Rs2TileObjectCache {
      * @return Stream of Rs2TileObjectModel
      */
     public Stream<Rs2TileObjectModel> getStream() {
+        GameTickBroadcaster ticks = Microbot.getGameTickBroadcaster();
+        Snapshot last = snapshot;
+        if (ticks != null && last != null && last.tick == ticks.getTicks()) {
+            return last.objects.stream();
+        }
+
         return clientThread.runOnClientThreadOptional(() -> {
             int tick = client.getTickCount();
             if (lastUpdateObjects >= tick) {
@@ -83,6 +102,9 @@ public final class Rs2TileObjectCache {
                 }
             }
             tileObjects = result;
+            if (ticks != null) {
+                snapshot = new Snapshot(ticks.getTicks(), result);
+            }
             lastUpdateObjects = tick;
             return result;
         }).orElse(Collections.emptyList()).stream();

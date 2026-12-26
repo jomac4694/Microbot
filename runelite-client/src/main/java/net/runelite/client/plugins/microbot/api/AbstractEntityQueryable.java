@@ -4,6 +4,7 @@ import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.api.player.models.Rs2PlayerModel;
+import net.runelite.client.plugins.microbot.util.GameTickBroadcaster;
 import net.runelite.client.plugins.microbot.util.player.Rs2Player;
 
 import java.util.Arrays;
@@ -19,6 +20,9 @@ public abstract class AbstractEntityQueryable<
         >
         implements IEntityQueryable<Q, E> {
 
+    /** The tick it was read in, and the id of the world view the player was in. */
+    private static volatile int[] lastWorldView;
+
     protected Stream<E> source;
 
     protected AbstractEntityQueryable() {
@@ -27,17 +31,33 @@ public abstract class AbstractEntityQueryable<
 
     protected abstract Stream<E> initialSource();
 
+    /** Asked once a tick: each time costs a trip to the client thread, and searches come many at a time. */
+    private static Integer playerWorldViewId() {
+        GameTickBroadcaster ticks = Microbot.getGameTickBroadcaster();
+        int[] last = lastWorldView;
+        if (ticks != null && last != null && last[0] == ticks.getTicks()) {
+            return last[1];
+        }
+        int tick = ticks == null ? 0 : ticks.getTicks();
+        WorldView worldView = new Rs2PlayerModel().getWorldView();
+        if (worldView == null) {
+            return null;
+        }
+        lastWorldView = ticks == null ? null : new int[]{tick, worldView.getId()};
+        return worldView.getId();
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public Q fromWorldView() {
-        var worldView = new Rs2PlayerModel().getWorldView();
-        if (worldView == null) {
+        Integer id = playerWorldViewId();
+        if (id == null) {
             this.source = Stream.empty();
             return (Q) this;
         }
 
         this.source = this.source
-                .filter(o -> o.getWorldView() != null && o.getWorldView().getId() == worldView.getId());
+                .filter(o -> o.getWorldView() != null && o.getWorldView().getId() == id);
 
         return (Q) this;
     }

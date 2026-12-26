@@ -14,6 +14,8 @@ public final class GameTickBroadcaster {
 
     private static final long DEFAULT_TIMEOUT_MS = 1200;
 
+    /** Counted on the client thread, so any thread can tell without a round trip whether a tick has passed. */
+    private volatile int ticks;
     private volatile CountDownLatch currentLatch = new CountDownLatch(1);
 
     @Inject
@@ -23,9 +25,14 @@ public final class GameTickBroadcaster {
 
     @Subscribe
     public void onGameTick(GameTick event) {
+        ticks++;
         CountDownLatch old = currentLatch;
         currentLatch = new CountDownLatch(1);
         old.countDown();
+    }
+
+    public int getTicks() {
+        return ticks;
     }
 
     public boolean awaitNextTick() throws InterruptedException {

@@ -14,10 +14,13 @@ import net.runelite.api.Scene;
 import net.runelite.api.Tile;
 import net.runelite.api.WallObject;
 import net.runelite.api.WorldView;
+import net.runelite.api.events.GameTick;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.api.tileobject.models.Rs2TileObjectModel;
 import net.runelite.client.plugins.microbot.api.tileobject.models.TileObjectType;
+import net.runelite.client.plugins.microbot.util.GameTickBroadcaster;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -135,6 +138,34 @@ public class Rs2TileObjectCacheTest
 		tick.incrementAndGet();
 		assertEquals(2, cache.getStream().count());
 		verify(scene, times(2)).getTiles();
+	}
+
+	@Test
+	public void searchingAgainInTheSameTickSkipsTheClientThread() throws Exception
+	{
+		GameTickBroadcaster ticks = new GameTickBroadcaster(mock(EventBus.class));
+		java.lang.reflect.Field field = Microbot.class.getDeclaredField("gameTickBroadcaster");
+		field.setAccessible(true);
+		Object before = field.get(null);
+		field.set(null, ticks);
+		try
+		{
+			for (int i = 0; i < 5; i++)
+			{
+				assertEquals(2, cache.getStream().count());
+			}
+			verify(clientThread, times(1)).runOnClientThreadOptional(any());
+
+			ticks.onGameTick(new GameTick());
+			tick.incrementAndGet();
+			assertEquals(2, cache.getStream().count());
+			verify(clientThread, times(2)).runOnClientThreadOptional(any());
+			verify(scene, times(2)).getTiles();
+		}
+		finally
+		{
+			field.set(null, before);
+		}
 	}
 
 	@Test
