@@ -54,14 +54,14 @@ public class IcthlarinPlanTest {
             }
             done.add(act);
             switch (act) {
-                case DROP_CAT: must(nearWanderer, act); followed = true; break;
+                case DROP_CAT: must(nearWanderer || place == Place.CITY, act); followed = true; break;
                 case TALK_TO_WANDERER:
                     if (!nearWanderer) { nearWanderer = true; break; }
                     if (stage == 0) { must(followed, act); followed = false; stage = 1; }
                     else { must(hasTinderbox && hasWaterskin, act); hasTinderbox = hasWaterskin = false; hasJar = true; wakeOutside(3); }
                     break;
                 case TOUCH_DOOR: must(place == Place.CITY && stage < 5, act); energy -= 20; place = Place.SOUTH; hasJar = false; break;
-                case OPEN_PYRAMID: must(place == Place.CITY && hasCat && stage >= 7, act); energy -= 20;
+                case OPEN_PYRAMID: must(place == Place.CITY && followed && stage >= 7, act); energy -= 20;
                     if (stage < 14) { hasJar = true; }
                     place = Place.SOUTH; if (stage == 24) { wakeOutside(25); } break;
                 case REST: energy = Math.min(100, energy + 15); break;
@@ -83,7 +83,7 @@ public class IcthlarinPlanTest {
                     if (clicks != 0) { tiles ^= IcthlarinPlan.turnedBy(Integer.numberOfTrailingZeros(clicks)); }
                     if (tiles == 0) { puzzleOpen = false; if (stage < 5) { wakeOutside(5); hasJar = true; } else { westSolved = true; place = Place.WEST_ROOM; } }
                     break;
-                case TALK_TO_SPHINX: must(place == Place.CITY && hasCat, act); stage = 6; break;
+                case TALK_TO_SPHINX: must(place == Place.CITY && followed, act); stage = 6; break;
                 case TALK_TO_HIGH_PRIEST: must(place == Place.CITY, act); stage = stage == 6 ? 7 : stage == 14 ? 15 : IcthlarinPlan.DONE; break;
                 case TAKE_JAR: must(place == Place.WEST_ROOM && !enemy, act);
                     if (guardianDead) { hasJar = true; } else if (luck.nextInt(3) == 0) { enemy = true; stage = 10; } break;

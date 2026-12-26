@@ -73,6 +73,9 @@ final class IcthlarinPlan {
         if (v.enemy) {
             return Act.FIGHT;
         }
+        if (v.place == Place.CITY && v.hasCat && !v.followed) {
+            return Act.DROP_CAT; // the Sphinx and the pyramid ask for a cat that follows
+        }
         if (v.stage < 5) {
             return v.place == Place.CITY ? rested(v, Act.TOUCH_DOOR) : toWestRoom(v, Act.LEAVE_ROOM);
         }

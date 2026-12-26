@@ -121,7 +121,8 @@ public final class CatCare {
                 || questId == Quest.ICTHLARINS_LITTLE_HELPER.getId() && at.distanceTo(WANDERER) <= 20) {
             return false;
         }
-        return act(plan(CALM_QUESTS.contains(questId), true, false)); // a quest brings all the fish it needs
+        boolean needed = questId == Quest.ICTHLARINS_LITTLE_HELPER.getId(); // it has to follow into the pyramid
+        return act(plan(CALM_QUESTS.contains(questId), !needed, false)); // a quest brings all the fish it needs
     }
 
     static CatCarePlan.Do plan(boolean mayFollow, boolean mayCollect, boolean mayRefill) {
