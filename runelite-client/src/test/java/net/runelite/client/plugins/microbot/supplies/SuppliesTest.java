@@ -37,7 +37,7 @@ public class SuppliesTest {
         final List<String> said = new ArrayList<>();
         final List<String> deposited = new ArrayList<>();
         int magic = 13, attack = 1, points = 43;
-        boolean far = true, open;
+        boolean far = true, open, follows;
 
         Pretend bag(Object... i) {
             bag.putAll(items(i));
@@ -57,6 +57,7 @@ public class SuppliesTest {
         @Override public List<Supplies.Stack> bank() { assertTrue("reads a closed bank", open); return stacks(bank); }
         @Override public Set<String> worn() { return worn; }
         @Override public int attack() { return attack; }
+        @Override public boolean kittenFollows() { return follows; }
         @Override public int magic() { return magic; }
         @Override public int prayer() { return 43; }
         @Override public int prayerPoints() { return points; }
@@ -289,7 +290,13 @@ public class SuppliesTest {
     public void onlyAKittenComesAlongToGrow() {
         Pretend g = game().bank("Pet cat", 1, "Coins", 90_000, "Raw sardine", 9).prepare("Tribal Totem");
         assertFalse(g.bag.containsKey("Pet cat"));
+        assertFalse("a grown cat needs no fish", g.bag.containsKey("Raw sardine"));
+        g = game().bank("Pet kitten", 1, "Coins", 90_000, "Raw sardine", 9, "Ball of wool", 2).prepare("Tribal Totem");
         assertEquals(4, (int) g.bag.get("Raw sardine"));
+        assertTrue(g.bag.containsKey("Pet kitten") && g.bag.containsKey("Ball of wool"));
+        g = game().bag("Coins", 90_000, "Stamina potion(4)", 2).bank("Raw sardine", 9);
+        g.follows = true;
+        assertEquals("one that walks along already", 4, (int) g.prepare("Tribal Totem").bag.get("Raw sardine"));
     }
 
     @Test

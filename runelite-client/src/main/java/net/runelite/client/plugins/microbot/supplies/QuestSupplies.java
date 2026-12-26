@@ -66,11 +66,8 @@ public final class QuestSupplies {
         extra("icthlarin's little helper", "Tinderbox", 1, "Waterskin(4)", 3, "Willow logs", 1, "Bucket of sap", 1,
                 "Bag of salt", 1, "Coins", 700, "Superantipoison(4)", 1, "Prayer potion(4)", 3, "Lobster", 9,
                 "Nardah teleport", 1);
-        // The sardines and wool are for a kitten, which walks along here to grow up: see Cat Care
-        extra("rune mysteries", "Raw sardine", 3, "Ball of wool", 1);
-        extra("romeo & juliet", "Raw sardine", 3, "Ball of wool", 1);
-        extra("tribal totem", "Coins", 300, "Raw sardine", 4, "Ball of wool", 1);
-        extra("a tail of two cats", "Games necklace(8)", 1, WAY_BACK, 4, "Raw sardine", 6, "Ball of wool", 1);
+        extra("tribal totem", "Coins", 300);
+        extra("a tail of two cats", "Games necklace(8)", 1, WAY_BACK, 4);
         extra("death plateau", "Asgarnian ale", 1, "Coins", 1000);
     }
 
@@ -78,6 +75,9 @@ public final class QuestSupplies {
     private static final Map<String, List<Pattern>> BRING = Map.of(
             "icthlarin's little helper", List.of(CAT), "a tail of two cats", List.of(CAT, CATSPEAK),
             "rune mysteries", List.of(KITTEN), "romeo & juliet", List.of(KITTEN), "tribal totem", List.of(KITTEN));
+    /** Sardines, only for when a kitten walks along to grow up: see Cat Care. A grown cat needs none. */
+    private static final Map<String, Integer> SARDINES = Map.of("rune mysteries", 3, "romeo & juliet", 3, "tribal totem", 4,
+            "a tail of two cats", 6);
     /** These need nearly the whole bag, and have no fights: leftover food goes to the bank. */
     private static final Set<String> NO_FOOD = Set.of("death plateau");
     /** Too many to carry with the rest. Quest Helper takes them from the bank, in parts, when it needs them. */
@@ -190,6 +190,11 @@ public final class QuestSupplies {
 
     static List<Pattern> bring(String quest) {
         return BRING.getOrDefault(low(quest), List.of());
+    }
+
+    static Map<String, Integer> forKitten(String quest) {
+        Integer fish = SARDINES.get(low(quest));
+        return fish == null ? Map.of() : items("Raw sardine", fish, "Ball of wool", 1);
     }
 
     static Map<String, Integer> stash(String quest) {

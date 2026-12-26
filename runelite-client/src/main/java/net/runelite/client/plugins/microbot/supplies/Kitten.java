@@ -2,7 +2,6 @@ package net.runelite.client.plugins.microbot.supplies;
 
 import java.util.List;
 import java.util.Optional;
-import net.runelite.api.NPC;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.plugins.microbot.Microbot;
 import net.runelite.client.plugins.microbot.util.dialogues.Rs2Dialogue;
@@ -37,11 +36,7 @@ final class Kitten {
 
     private boolean isHere() {
         return game.bag().stream().anyMatch(Kitten::isKitten)
-                || Microbot.getClientThread().runOnClientThreadOptional(() -> {
-                    NPC follower = Microbot.getClient().getFollower();
-                    return follower != null && follower.getName() != null
-                            && QuestSupplies.isKitten(QuestSupplies.low(follower.getName()));
-                }).orElse(false);
+                || game.kittenFollows();
     }
 
     private void openBank() {

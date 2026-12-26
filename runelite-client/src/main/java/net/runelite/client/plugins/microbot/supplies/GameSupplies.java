@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import net.runelite.api.NPC;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.game.ItemManager;
@@ -78,6 +79,15 @@ public final class GameSupplies implements Supplies.Game {
     @Override
     public int attack() {
         return Rs2Player.getRealSkillLevel(Skill.ATTACK);
+    }
+
+    @Override
+    public boolean kittenFollows() {
+        return Microbot.getClientThread().runOnClientThreadOptional(() -> {
+            NPC follower = Microbot.getClient().getFollower();
+            return follower != null && follower.getName() != null
+                    && QuestSupplies.isKitten(QuestSupplies.low(follower.getName()));
+        }).orElse(false);
     }
 
     @Override

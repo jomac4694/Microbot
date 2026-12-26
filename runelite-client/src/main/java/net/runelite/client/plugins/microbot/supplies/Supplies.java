@@ -66,6 +66,8 @@ public final class Supplies {
 
         int attack();
 
+        boolean kittenFollows();
+
         int magic();
 
         int prayer();
@@ -148,7 +150,8 @@ public final class Supplies {
         Set<String> worn = game.worn().stream().map(QuestSupplies::base).collect(Collectors.toSet());
         items.keySet().removeIf(i -> worn.contains(base(i)));
         Map<String, Integer> bag = count(game.bag());
-        boolean look = !started && (!toBring(quest).isEmpty() || QuestSupplies.needsNoFood(quest) && hasFood(bag));
+        boolean look = !started && (!toBring(quest).isEmpty() || QuestSupplies.needsNoFood(quest) && hasFood(bag)
+                || !done(forKitten(quest), false, bag));
         if (done(items, started, bag) && !look) {
             return;
         }
@@ -236,6 +239,7 @@ public final class Supplies {
         if (!QuestSupplies.needsNoFood(quest)) {
             keep.addAll(QuestSupplies.FOOD);
         }
+        forKitten(quest).keySet().forEach(i -> keep.add(base(i)));
         Set<String> seen = new HashSet<>();
         for (Stack s : game.bag()) {
             String low = low(s.name);
@@ -275,6 +279,12 @@ public final class Supplies {
                 .collect(Collectors.toList());
     }
 
+    /** What a kitten needs on this quest, and nothing when there is no kitten with us. */
+    private Map<String, Integer> forKitten(String quest) {
+        boolean here = game.kittenFollows() || game.bag().stream().anyMatch(s -> QuestSupplies.isKitten(low(s.name)));
+        return here ? QuestSupplies.forKitten(quest) : Map.of();
+    }
+
     private void bring(String quest, boolean started) {
         if (started) {
             return;
@@ -282,6 +292,7 @@ public final class Supplies {
         for (Pattern p : toBring(quest)) {
             game.bank().stream().filter(s -> p.matcher(low(s.name)).find()).findFirst().ifPresent(s -> game.withdraw(s.name, 1));
         }
+        take(forKitten(quest));
     }
 
     /** With offers 20% over the price, so that they go through at once. Exact: no part-used ones, and no more than needed. */
