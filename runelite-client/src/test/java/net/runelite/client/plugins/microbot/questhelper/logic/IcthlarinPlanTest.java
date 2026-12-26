@@ -10,6 +10,7 @@ import net.runelite.client.plugins.microbot.questhelper.logic.IcthlarinPlan.Plac
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -170,5 +171,11 @@ public class IcthlarinPlanTest {
         assertEquals(Place.NORTH, IcthlarinPlan.placeOf(new WorldPoint(3280, 9200, 0)));
         assertEquals(Place.WEST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3280, 9198, 0)));
         assertEquals(Place.EAST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3306, 9196, 0)));
+    }
+
+    @Test
+    public void aGapBetweenTwoMessagesIsNoNewConversation() {
+        assertFalse(IcthlarinPlan.isOver(10_000, 11_200));
+        assertTrue(IcthlarinPlan.isOver(10_000, 13_100));
     }
 }

@@ -71,6 +71,7 @@ public class IcthlarinsLittleHelper extends BaseQuest {
     private int walks;
     private Act last;
     private long warned;
+    private long talked;
 
     @Override
     public boolean executeCustomLogic() {
@@ -79,12 +80,15 @@ public class IcthlarinsLittleHelper extends BaseQuest {
             return false;
         }
         if (Rs2Dialogue.isInDialogue()) {
+            talked = System.currentTimeMillis();
             return talk();
         }
         if (Microbot.getVarbitValue(CUTSCENE) > 0) {
             return false;
         }
-        given.clear();
+        if (IcthlarinPlan.isOver(talked, System.currentTimeMillis())) {
+            given.clear();
+        }
         if (Microbot.getVarbitPlayerValue(VarPlayerID.POISON) > 0 && Rs2Inventory.hasItem("antipoison", false)) {
             Rs2Inventory.interact(i -> i.getName() != null && i.getName().toLowerCase().contains("antipoison"), "Drink");
             sleepUntil(() -> Microbot.getVarbitPlayerValue(VarPlayerID.POISON) <= 0, 1_800);

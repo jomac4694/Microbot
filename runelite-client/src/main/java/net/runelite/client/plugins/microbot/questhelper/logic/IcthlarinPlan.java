@@ -183,6 +183,11 @@ final class IcthlarinPlan {
             "I'll go speak with the High Priest.", "I'd better get going.", "Okay, I'll get going.",
             "This is all very interesting, but I've got to get going.");
 
+    /** Between two messages there is no window for a moment. What was answered before still counts then. */
+    static boolean isOver(long talked, long now) {
+        return now - talked > 3_000;
+    }
+
     /** The answer that moves the quest on, each once per conversation. Null when it knows none. */
     static String answer(Collection<String> options, Set<String> given) {
         return ANSWERS.stream().filter(a -> options.contains(a) && !given.contains(a))
