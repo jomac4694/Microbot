@@ -12,6 +12,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.microbot.Microbot;
+import net.runelite.client.plugins.microbot.catcare.CatCare;
 import net.runelite.client.plugins.microbot.ScriptPauseController;
 import net.runelite.client.plugins.microbot.util.bank.Rs2Bank;
 import net.runelite.client.plugins.microbot.util.bank.enums.BankLocation;
@@ -79,6 +80,11 @@ public final class GameSupplies implements Supplies.Game {
     @Override
     public int attack() {
         return Rs2Player.getRealSkillLevel(Skill.ATTACK);
+    }
+
+    /** Takes a grown cat that follows into the bag. */
+    void collectCat() {
+        CatCare.collectGrown();
     }
 
     @Override

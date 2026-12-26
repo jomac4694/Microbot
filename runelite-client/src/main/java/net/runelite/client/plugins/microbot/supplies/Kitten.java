@@ -88,6 +88,7 @@ final class Kitten {
 
     /** Puts a grown cat in the bank, out of harm's way: it is lost when the character dies. True when there is one there. */
     boolean bankCat() {
+        game.collectCat();
         openBank();
         game.bag().stream().filter(Kitten::isGrown).forEach(c -> game.deposit(c.name));
         boolean there = game.bank().stream().anyMatch(Kitten::isGrown);

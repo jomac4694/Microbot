@@ -125,6 +125,13 @@ public final class CatCare {
         return act(plan(CALM_QUESTS.contains(questId), !needed, false)); // a quest brings all the fish it needs
     }
 
+    /** Takes a grown cat that follows into the bag. Only when asked: one that follows for hours becomes overgrown. */
+    public static void collectGrown() {
+        for (int i = 0; i < 3 && isCat(follower) && !isKitten(follower); i++) {
+            act(CatCarePlan.Do.PICK_UP);
+        }
+    }
+
     static CatCarePlan.Do plan(boolean mayFollow, boolean mayCollect, boolean mayRefill) {
         String name = follower;
         boolean inBag = on && Rs2Inventory.contains(i -> isKitten(i.getName()));

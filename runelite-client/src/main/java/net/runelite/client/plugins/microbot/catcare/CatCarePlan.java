@@ -68,7 +68,7 @@ final class CatCarePlan {
         }
         boolean collect = v.mayCollect && v.room;
         if (v.grownCatFollows) {
-            return collect ? Do.PICK_UP : Do.NOTHING; // or it would become overgrown, which is of no use to Evil Dave
+            return Do.NOTHING; // it needs no care, and whoever took it out wants it there
         }
         if (v.kittenFollows) {
             if (collect && (!v.mayFollow || !v.fish)) {

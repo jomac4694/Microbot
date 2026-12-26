@@ -14,7 +14,7 @@ import net.runelite.client.plugins.microbot.Microbot;
 
 /**
  * Raises a kitten: Recipe for Disaster's Evil Dave wants a grown cat. It feeds the kitten and plays with it at safe
- * moments only, lets it walk along on quests without fights, and keeps a grown cat from getting overgrown.
+ * moments only, and lets it walk along on quests without fights. A grown cat it leaves alone.
  * It is on for every account and does nothing without a cat.
  */
 @PluginDescriptor(

@@ -87,11 +87,11 @@ public class CatCarePlanTest {
     }
 
     @Test
-    public void aGrownCatGoesInTheBag() {
+    public void aGrownCatIsLeftAlone() {
         View v = following();
         v.kittenFollows = false;
         v.grownCatFollows = true;
-        assertEquals(Do.PICK_UP, CatCarePlan.next(v));
+        assertEquals(Do.NOTHING, CatCarePlan.next(v));
         v.kittenInBag = false;
         v.grownCatFollows = false;
         assertEquals(Do.NOTHING, CatCarePlan.next(v));
