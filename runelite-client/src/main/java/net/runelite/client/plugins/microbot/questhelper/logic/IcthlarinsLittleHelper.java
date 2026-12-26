@@ -44,6 +44,7 @@ public class IcthlarinsLittleHelper extends BaseQuest {
     private static final int FIRST_TILE = 4;
     private static final int CUTSCENE = 4606;
     private static final int EMBALMER_DONE = 7;
+    private static final int CEREMONY = 15;
     private static final WorldPoint WANDERER = new WorldPoint(3316, 2849, 0);
     private static final WorldPoint ROCK = new WorldPoint(3324, 2856, 0);
     private static final WorldPoint PYRAMID = new WorldPoint(3295, 2780, 0);
@@ -155,7 +156,7 @@ public class IcthlarinsLittleHelper extends BaseQuest {
         v.enemy = enemy() != null;
         v.highPriestInside = v.place == Place.EAST_ROOM && npc(12, NpcID.ICS_LITTLE_HIPRIEST_CEREMONY_OP) != null;
         v.lowPrayer = Rs2Player.getBoostedSkillLevel(Skill.PRAYER) * 2 < Rs2Player.getRealSkillLevel(Skill.PRAYER);
-        v.altar = v.place == Place.CITY && altar() != null;
+        v.altar = v.stage == CEREMONY && v.lowPrayer && v.place == Place.CITY && altar() != null;
         boolean allGiven = Microbot.getVarbitValue(VarbitID.ICS_LITTLE_EMBALMER_MULTI) >= EMBALMER_DONE;
         v.metEmbalmer = Microbot.getVarbitValue(VarbitID.ICS_METEMBALMER) > 0;
         v.gaveSap = allGiven || Microbot.getVarbitValue(VarbitID.ICS_GOTSAP) > 0;
@@ -376,8 +377,10 @@ public class IcthlarinsLittleHelper extends BaseQuest {
         return Microbot.getRs2TileObjectCache().query().withId(id).nearest(15);
     }
 
+    /** Each object's actions are asked on the client thread. From here that is a wait for every object there is. */
     private static Rs2TileObjectModel altar() {
-        return Microbot.getRs2TileObjectCache().query().where(o -> o.hasAction("Pray-at")).nearest(12);
+        return Microbot.getClientThread().runOnClientThreadOptional(() -> Microbot.getRs2TileObjectCache().query()
+                .within(12).where(o -> o.hasAction("Pray-at")).nearest(12)).orElse(null);
     }
 
     private static Rs2ItemModel cat() {
