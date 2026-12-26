@@ -46,7 +46,7 @@ final class IcthlarinPlan {
         if (x < 3273 || x > 3311 || y < 9169 || y > 9205) {
             return Place.ELSEWHERE;
         }
-        if (y >= 9192 && y <= 9198) {
+        if (y >= 9192 && y <= 9199) { // up to and including the tile where the door lets you in
             if (x <= 3288) {
                 return Place.WEST_ROOM;
             }

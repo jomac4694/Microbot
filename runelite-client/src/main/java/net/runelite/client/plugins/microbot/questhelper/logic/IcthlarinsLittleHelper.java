@@ -273,7 +273,7 @@ public class IcthlarinsLittleHelper extends BaseQuest {
                 }
                 break;
             case HIDE_SYMBOL:
-                useOn(ItemID.ICS_LITTLE_UNHOLY_SYMBOL, object(ObjectID.DESERTTREASURE_SARCOPHIGI_WALL));
+                useOn(ItemID.ICS_LITTLE_UNHOLY_SYMBOL, object(ObjectID.ICS_SARCOPHIGI_DOOR_2));
                 break;
             default:
                 break;

@@ -171,6 +171,9 @@ public class IcthlarinPlanTest {
         assertEquals(Place.NORTH, IcthlarinPlan.placeOf(new WorldPoint(3280, 9200, 0)));
         assertEquals(Place.WEST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3280, 9198, 0)));
         assertEquals(Place.EAST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3306, 9196, 0)));
+        assertEquals("just inside the door", Place.EAST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3306, 9199, 0)));
+        assertEquals(Place.WEST_ROOM, IcthlarinPlan.placeOf(new WorldPoint(3280, 9199, 0)));
+        assertEquals("just outside", Place.NORTH, IcthlarinPlan.placeOf(new WorldPoint(3306, 9200, 0)));
     }
 
     @Test
